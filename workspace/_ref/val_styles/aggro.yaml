@@ -1,0 +1,5 @@
+# 검증 상대 -- 돌격형: 맞교환을 감수하고 붙는다
+win_loss: 1.0
+damage_dealt: 5.0
+damage_taken: 1.0
+potential_geom: 3.0e-4

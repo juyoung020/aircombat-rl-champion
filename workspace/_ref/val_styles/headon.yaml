@@ -1,0 +1,5 @@
+# 검증 상대 -- 정면돌파형: 정면 교차에서 쏜다
+win_loss: 1.0
+damage_dealt: 5.0
+damage_taken: 2.0
+headon: 5.0e-4

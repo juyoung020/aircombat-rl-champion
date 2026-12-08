@@ -1,0 +1,5 @@
+# 검증 상대 -- 신중형: 안 맞는 것이 먼저, 상대 사거리 안을 피한다
+win_loss: 1.0
+damage_dealt: 2.0
+damage_taken: 10.0
+safe: 5.0e-4

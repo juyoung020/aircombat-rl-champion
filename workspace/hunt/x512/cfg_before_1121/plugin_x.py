@@ -1,0 +1,119 @@
+"""본학습 x512 (관측 판 8) 보상 플러그인.  가중치 파일 plugin: 1.0.  (11-19 사용자 "추천안대로 넣어줘")
+
+서브에이전트 분석 (w256 · h1_2147 결정론 40 판, 학습 3,000 판, docs/대회_관전_통찰.md) 근거:
+  - 첫 교차에서 아래에 있는 쪽이 이긴다 (h1_2147 이 335~620 ft 아래로 들어간 10 판 8 승, w256 은 고도차 +-40 ft 16 판 0 승).
+  - 교차 끝 리드각이 39~60 도로 벌어져 우리만 원뿔 밖 -- 선착 조준을 기수각으로 재서 못 잡았다.
+  - 교차 뒤 꼬리에서 20~100 kt 느리게 55~80 초, 체력이 뒤져도 다시 안 붙는다.
+  - 위협 회피 하강은 3 km 안(교차 2.7 초 전)에서만 켜져 교차 전에 고도차를 못 만들었다 -> 뺐다.
+
+  무승부 벌점      결판 안 난 판 -0.5                                                         (그대로)
+  사각 사격 가점   1.5 km 안, 상대 ATA > 45 도일 때 넣은 피해 x 0.2                            (그대로)
+  위치 우위        내 원뿔에만 상대 +W_POS, 상대 원뿔에만 나 -W_POS (스텝마다).  선회율 배수는 뺐다 (느리게 나는 데 점수가 갔다).
+  앞서면 지키기    체력 앞선 채 상대 원뿔 안 -W_GUARD                                          (그대로)
+  잠재 함수 Phi = 셋의 합,  r += gamma Phi' - Phi  (판 끝 Phi' = 0 -- 승패 목표는 안 바뀐다)
+    (1) 선착 조준  0.3 x [4 km 안] x tanh((T_상대 - T_나) / 2 초)
+        T = (각 - 30 도) / 최대 선회율,  각 = 기수각 + s (리드각 - 기수각),  s = clamp((2,500 m - 거리) / 1,000 m, 0, 1)
+        -- 1.5 km 안은 사격 판정 그대로 리드각, 2.5 km 밖은 기수각, 사이는 섞는다 (경계에서 점수 벌이 방지).
+    (2) 아래로 들어가기  0.2 x [8 km 안] x 안전 x clamp(상대 - 나 고도차 / 150 m, 0, 1)
+        안전 = clamp((내 고도 - 19,100 ft) / 200 ft, 0, 1)  -- 실격선 근처에선 0.
+    (3) 다시 붙기  0.4 x [내 체력 <= 상대 + 0.02] x clamp((8,000 m - 거리) / 6,500 m, 0, 1)   (11-20: 0.15 / 6 km 에서 키움)
+  후반 동점 압박 (상태 감점, 11-20)  50 초 뒤 내 체력이 앞서지 않으면 스텝마다 -5e-4 (판당 최대 -0.7).  (처음 60 초 / -3e-4)
+        근거 (이터 20,900 궤적): 검증 상대 무승부는 전부 첫 정면 교차에서 서로 원뿔 2.4 초씩 똑같이 맞교환 (체력 0.52/0.52 등),
+        교차 뒤 3 km 안 시간이 거의 없고 후반엔 50~80 kt 더 빠른데도 다시 안 붙었다.  한 대만 더 맞히면 판정승인데 안 했다.
+최대 선회율 = g sqrt(n_max^2 - 1) / v, n_max = autopilot.NMaxTable(속도, 고도).
+상태: (직전 Phi, 판 경과 스텝) (판마다 reset 으로 0).  텐서 연산 · 제자리 갱신만 (CUDA 그래프 안전).
+"""
+import math
+import torch
+
+MUTUAL = 3
+TIMEOUT = 4
+W_DRAW = 0.5
+W_BLIND = 0.2
+BLIND = math.radians(45.0)
+RANGE_M = 1500.0
+W_POS = 2e-3
+W_GUARD = 2e-3
+K_AIM = 0.3
+AIM_TAU = 2.0
+CONE = math.radians(30.0)
+NEAR_M = 4000.0
+LEAD_IN_M, LEAD_BLEND_M = 2500.0, 1000.0
+K_LOW, LOW_NEAR_M, LOW_REF_M = 0.2, 8000.0, 150.0
+SAFE_LO_FT, SAFE_SPAN_FT = 19400.0, 300.0     # 11-20 21:20: 19,100 / 200 -> 19,400 / 300 (아래 보상이 19,700 에서 줄기 시작, 19,400 에서 0)
+W_FLOOR, FLOOR_FT, FLOOR_SPAN_FT = 2e-3, 19400.0, 400.0   # 11-20 21:20: 19,400 ft 아래면 스텝마다 -2e-3 x clamp((19,400 - 고도) / 400) -- CPU 검증 60 판 중 실격패 2 (8 패 중 2), 최저 19,200 아래 30 판
+K_RE, RE_FAR_M, RE_SPAN_M, RE_EDGE = 0.4, 8000.0, 6500.0, 0.02
+#: 슬라이스 (11-20 21:50, 사용자 "슬라이스를 훨씬 더 잘 써야겠네"): 3 km 안 · 내 기수각 > 30 도 (꺾어야 할 때) 에
+#: 실제 수평 선회율이 수평 선회 한계 (n_max 표) 를 넘은 비율만큼 스텝마다 +W_SLICE x clamp(초과 / 한계, 0, 1).
+#: 실측 (it48,000 vs turnfight): 우리 최대 16.4 deg/s = 하강 -70 ft/s 에서 7.0 g (수평 한계 6.3 g, 13.7 deg/s), turnfight 는 수평 13.5.
+W_SLICE, SLICE_NEAR_M = 3e-3, 3000.0      # 11-20: 0.15 / 6 km -> 0.4 / 8 km
+W_LATE, LATE_S = 5e-4, 50.0                                           # 11-20 저녁: 3e-4 / 60 초 -> 5e-4 / 50 초 (energy 상대 무승부 대비)
+GAMMA = None
+_NMAX = None
+KT = 0.514444
+
+
+def init(n, device, dtype):
+    global _NMAX, GAMMA
+    import autopilot
+    import my_network as N
+    _NMAX = autopilot.NMaxTable(device, dtype)
+    GAMMA = float(N.GAMMA)
+    return torch.zeros(n, 3, device=device, dtype=dtype)     # [직전 Phi, 판 경과 스텝, 직전 진행 방위 rad]
+
+
+def reset(state, keep):
+    state.mul_(keep.unsqueeze(-1))
+
+
+def terms(ctx):
+    z = ctx.zero
+    one = torch.ones_like(z)
+    hp = ctx.hp.to(z.dtype)
+    oc = ctx.outcome
+    ended = (oc != 0)
+    eng = ctx.eng
+    r = eng["r"][:, 0]
+    # 무승부 벌점 · 사각 사격 가점
+    r_draw = -W_DRAW * ((oc == MUTUAL) | (oc == TIMEOUT)).to(z.dtype)
+    dmg = (ctx.prev_opp_h - ctx.h[:, 1]).clamp(min=0.0) * hp
+    blind = ((eng["ata"][:, 1] > BLIND) & (r <= RANGE_M)).to(z.dtype)
+    r_blind = W_BLIND * dmg * blind
+    # 위치 우위 · 앞서면 지키기
+    mine, his = eng["in_wez"][:, 0], eng["in_wez"][:, 1]
+    r_pos = W_POS * (torch.where(mine & ~his, one, z) - torch.where(his & ~mine, one, z)) * hp
+    ahead = (ctx.h[:, 0] > ctx.h[:, 1]).to(z.dtype)
+    r_guard = -W_GUARD * ahead * his.to(z.dtype) * hp
+    # 최대 선회율 · 속도
+    v = torch.sqrt((ctx.S[:, :, 6:9] ** 2).sum(-1)).clamp_min(1.0)                  # (B, 2) m/s
+    alt_ft = ctx.S[:, :, 2] / 0.3048
+    nm = _NMAX((v / KT).reshape(-1), alt_ft.reshape(-1)).reshape(-1, 2)
+    om = 9.80665 * torch.sqrt((nm * nm - 1.0).clamp_min(0.0)) / v
+    # (1) 선착 조준 -- 1.5 km 안은 리드각
+    s = ((LEAD_IN_M - eng["r"]) / LEAD_BLEND_M).clamp(0.0, 1.0)                      # (B, 2)
+    ang = eng["ata"] + s * (eng["ata_lead"] - eng["ata"])
+    t_aim = (ang - CONE) / om.clamp(min=1e-3)
+    phi = K_AIM * (r <= NEAR_M).to(z.dtype) * torch.tanh((t_aim[:, 1] - t_aim[:, 0]) / AIM_TAU)
+    # (2) 아래로 들어가기
+    dz = ctx.S[:, 1, 2] - ctx.S[:, 0, 2]
+    safe = ((alt_ft[:, 0] - SAFE_LO_FT) / SAFE_SPAN_FT).clamp(0.0, 1.0)
+    phi = phi + K_LOW * (r <= LOW_NEAR_M).to(z.dtype) * safe * (dz / LOW_REF_M).clamp(0.0, 1.0)
+    r_floor = -W_FLOOR * ((FLOOR_FT - alt_ft[:, 0]) / FLOOR_SPAN_FT).clamp(0.0, 1.0) * hp
+    # 슬라이스 -- 실제 수평 선회율 (진행 방위 변화) 이 수평 한계를 넘은 만큼
+    hd = torch.atan2(ctx.S[:, 0, 6], ctx.S[:, 0, 7])
+    w_act = torch.remainder(hd - ctx.state[:, 2] + math.pi, 2.0 * math.pi).sub(math.pi).abs() * 20.0
+    excess = ((w_act - om[:, 0]) / om[:, 0].clamp(min=1e-3)).clamp(0.0, 1.0)
+    turn = (r <= SLICE_NEAR_M) & (eng["ata"][:, 0] > CONE) & (ctx.state[:, 1] >= 1.0)
+    r_slice = W_SLICE * excess * turn.to(z.dtype) * hp
+    ctx.state[:, 2].copy_(hd)
+    # (3) 다시 붙기 (뒤지거나 같을 때)
+    need = (ctx.h[:, 0] <= ctx.h[:, 1] + RE_EDGE).to(z.dtype)
+    phi = phi + K_RE * need * ((RE_FAR_M - r) / RE_SPAN_M).clamp(0.0, 1.0)
+    phi_next = torch.where(ended, z, phi)
+    r_phi = (GAMMA * phi_next - ctx.state[:, 0]) * hp
+    ctx.state[:, 0].copy_(phi_next)
+    # 후반 동점 압박
+    late = (ctx.state[:, 1] >= LATE_S * 20.0) & (ctx.h[:, 0] <= ctx.h[:, 1])
+    r_late = -W_LATE * late.to(z.dtype) * hp
+    ctx.state[:, 1].add_(1.0)
+    return r_draw + r_blind + r_pos + r_guard + r_phi + r_late + r_floor + r_slice

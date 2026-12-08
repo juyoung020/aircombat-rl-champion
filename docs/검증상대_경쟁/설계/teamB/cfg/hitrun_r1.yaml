@@ -1,0 +1,5 @@
+win_loss: 1.0
+damage_dealt: 1.5
+damage_taken: 2.0
+safe: 0.002
+plugin: 0.001

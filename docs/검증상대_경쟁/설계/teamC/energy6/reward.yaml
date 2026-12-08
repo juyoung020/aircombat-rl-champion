@@ -1,0 +1,6 @@
+# teamC 에너지형 (2 회차, 새 정의): 승패 + 피해 + 플러그인(초반 속도 우위 · 원뿔 끝 사격)
+win_loss: 1.0
+damage_dealt: 0.3
+damage_taken: 0.4
+plugin: 1.0
+safe: 0.001

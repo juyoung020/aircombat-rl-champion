@@ -1,0 +1,84 @@
+시각,팀_스타일,이터,승,무,동시,패,판길이_s,ace점수,ace판,라이벌
+11-17 23:26,teamA_aggro,52816,0.647,0.256,0.042,0.054,91,3580,3619,
+11-17 23:26,teamB_hitrun,53153,0.490,0.463,0.001,0.047,115,1574,1614,
+11-17 23:26,teamC_energy,52934,0.676,0.149,0.094,0.080,86,1648,1728,
+11-17 23:36,teamA_aggro,53168,0.733,0.146,0.070,0.051,83,3705,3792,
+11-17 23:36,teamB_hitrun,53504,0.540,0.410,0.014,0.036,110,1616,1656,
+11-17 23:36,teamC_energy,53291,0.339,0.627,0.013,0.021,107,1481,1489,
+11-17 23:46,teamA_turtle,52223,0.260,0.683,0.013,0.043,111,1994,2389,
+11-17 23:46,teamB_turnfight,52060,0.716,0.140,0.005,0.027,162,11428,12674,
+11-17 23:46,teamC_headon,52410,0.715,0.160,0.057,0.068,84,1408,1440,
+11-17 23:56,teamA_turtle,52669,0.280,0.720,0.000,0.000,110,2977,2980,
+11-17 23:56,teamB_turnfight,52071,0.693,0.155,0.005,0.027,162,9168,10177,
+11-17 23:56,teamC_energy,53361,0.603,0.256,0.080,0.060,91,1061,1079,
+11-17 23:56,teamC_headon,52866,0.706,0.111,0.082,0.102,79,1588,1621,
+11-18 00:06,teamA_turtle,53069,0.564,0.352,0.002,0.083,96,3268,3299,
+11-18 00:06,teamB_turnfight,52154,0.675,0.236,0.017,0.072,94,1570,2049,
+11-18 00:06,teamC_headon,52986,0.721,0.128,0.075,0.076,82,1428,1464,
+11-18 00:16,teamA_turtle,53489,0.769,0.196,0.002,0.034,100,3317,3344,
+11-18 00:16,teamB_turnfight,52232,0.652,0.278,0.028,0.043,90,2376,2417,
+11-18 00:16,teamC_energy6,52057,0.719,0.142,0.005,0.027,161,12028,13342,
+11-18 00:16,teamC_headon,53412,0.720,0.140,0.045,0.095,89,1227,1269,
+11-18 00:26,teamA_turtle,53844,0.621,0.328,0.006,0.045,96,3288,3360,teamB_hitrun:1197/2250 teamC_energy:1519/2767 teamC_headon:1468/2767
+11-18 00:26,teamB_hitrun,53772,0.667,0.263,0.018,0.052,101,1117,1132,teamA_aggro:2210/2796 teamC_energy:1502/2181 teamC_headon:1498/2160
+11-18 00:26,teamC_headon,53818,0.804,0.109,0.028,0.058,86,945,987,teamA_aggro:3392/3495 teamB_hitrun:1760/2030
+11-18 00:36,teamA_turtle,54168,0.429,0.561,0.000,0.010,107,3317,3350,teamB_hitrun:1695/2323 teamC_energy:307/2204 teamC_headon:315/2187
+11-18 00:36,teamB_hitrun,54095,0.881,0.098,0.005,0.016,110,1330,1335,teamA_aggro:1920/2016 teamC_energy:1378/1645 teamC_headon:1416/1683
+11-18 00:36,teamC_headon,54179,0.777,0.146,0.016,0.061,89,850,1065,teamA_aggro:3548/3573 teamB_hitrun:1660/1708
+11-18 00:46,teamA_turtle,54505,0.448,0.545,0.000,0.007,107,3353,3375,teamB_hitrun:1937/2620 teamC_energy:628/2363 teamC_headon:557/2323
+11-18 00:46,teamB_hitrun,54434,0.801,0.179,0.003,0.018,108,1240,1245,teamA_aggro:1960/2010 teamC_energy:1343/1628 teamC_headon:1332/1591
+11-18 00:46,teamC_headon,54550,0.857,0.108,0.011,0.024,93,944,1000,teamA_aggro:3610/3649 teamB_hitrun:1798/1823
+11-18 00:56,teamA_turtle,54890,0.764,0.220,0.000,0.016,89,2878,2914,teamB_hitrun:1912/2152 teamC_energy:2316/3079 teamC_headon:2296/3074
+11-18 00:56,teamB_turnfight,52284,0.721,0.165,0.071,0.044,83,1550,1584,teamA_turtle:0/1 teamA_aggro:40/96 teamC_headon:2/4 teamC_energy:0/5
+11-18 00:56,teamC_energy6,52070,0.693,0.152,0.005,0.031,162,9372,10404,
+11-18 00:56,teamC_headon,54956,0.795,0.164,0.008,0.033,88,1412,1457,teamA_aggro:3578/3602 teamB_hitrun:1862/1888
+11-18 01:06,teamA_turtle,55062,0.704,0.266,0.001,0.030,95,2688,2698,teamB_hitrun:2046/2131 teamC_energy:2384/3102 teamC_headon:2414/3117
+11-18 01:06,teamB_turnfight,52579,0.686,0.189,0.043,0.081,90,2561,2564,teamA_aggro:1430/1840 teamA_turtle:131/1287 teamC_energy:1674/2125 teamC_headon:1696/2130
+11-18 01:06,teamC_energy6,52377,0.502,0.380,0.051,0.067,96,1552,1595,teamA_aggro:1308/1647 teamB_hitrun:107/830 teamB_turnfight:170/862 teamA_turtle:39/765
+11-18 01:16,teamA_turtle,55388,0.735,0.244,0.000,0.021,99,2757,2784,teamB_hitrun:2054/2128 teamC_energy:2033/2527 teamC_headon:2043/2543
+11-18 01:16,teamB_turnfight,52878,0.745,0.210,0.015,0.030,82,2575,2586,teamA_aggro:2637/2755 teamA_turtle:186/1353 teamC_energy:2194/2342 teamC_headon:2233/2355
+11-18 01:16,teamC_energy6,52653,0.618,0.317,0.019,0.046,97,1550,1596,teamA_aggro:1642/1739 teamA_turtle:12/890 teamB_hitrun:764/910 teamB_turnfight:338/887
+11-18 01:26,teamA_turtle,55695,0.769,0.213,0.000,0.018,104,1782,1786,teamB_hitrun:1795/1828 teamC_energy:1292/1359 teamC_headon:1266/1336
+11-18 01:26,teamB_turnfight,53169,0.777,0.126,0.047,0.050,75,2602,2611,teamA_aggro:2808/2846 teamA_turtle:522/1477 teamC_energy:2640/2677 teamC_headon:2597/2644
+11-18 01:26,teamC_energy6,52949,0.577,0.357,0.016,0.049,100,1506,1558,teamA_aggro:1461/1563 teamA_turtle:3/777 teamB_hitrun:793/834 teamB_turnfight:219/833
+11-18 01:36,teamA_turtle,56020,0.847,0.133,0.001,0.019,101,2924,2931,teamB_hitrun:1978/2071 teamC_energy:2080/2182 teamC_headon:2094/2185
+11-18 01:36,teamB_turnfight,53467,0.830,0.080,0.048,0.042,71,2536,2547,teamA_aggro:2758/2808 teamA_turtle:1524/1958 teamC_energy:2624/2648 teamC_headon:2612/2654
+11-18 01:36,teamC_energy6,53252,0.555,0.407,0.008,0.031,98,1614,1662,teamA_aggro:1629/1681 teamA_turtle:0/743 teamB_hitrun:897/932 teamB_turnfight:459/822
+11-18 01:46,teamA_turtle,56346,0.858,0.108,0.001,0.033,101,2921,2929,teamB_hitrun:2078/2128 teamC_energy:2045/2092 teamC_headon:1997/2043
+11-18 01:46,teamB_turnfight,53751,0.766,0.161,0.019,0.055,82,2234,2326,teamA_aggro:2180/2398 teamA_turtle:276/1350 teamC_energy:2614/2656 teamC_headon:2605/2655
+11-18 01:46,teamC_energy6,53558,0.639,0.328,0.008,0.025,99,1629,1656,teamA_aggro:1623/1687 teamA_turtle:0/887 teamB_hitrun:872/899 teamB_turnfight:440/834
+11-18 01:56,teamA_turtle,56664,0.845,0.092,0.002,0.062,97,2829,2838,teamB_hitrun:2217/2244 teamC_energy:2014/2095 teamC_headon:2014/2082
+11-18 01:56,teamB_turnfight,54043,0.812,0.163,0.006,0.019,76,2509,2545,teamA_aggro:2806/2844 teamA_turtle:196/1292 teamC_energy:2134/2403 teamC_headon:2126/2387
+11-18 01:56,teamC_energy6,53857,0.595,0.378,0.004,0.023,100,1632,1655,teamA_aggro:1568/1620 teamA_turtle:12/887 teamB_hitrun:924/935 teamB_turnfight:572/832
+11-18 02:06,teamA_turtle,56990,0.854,0.068,0.002,0.076,101,2840,2875,teamB_hitrun:2219/2278 teamC_energy:2028/2056 teamC_headon:2056/2071
+11-18 02:06,teamB_turnfight,54338,0.718,0.259,0.003,0.020,84,2433,2492,teamA_aggro:1871/2010 teamA_turtle:223/1292 teamC_energy:1476/1991 teamC_headon:1525/2022
+11-18 02:06,teamC_energy6,54161,0.614,0.351,0.008,0.026,97,1650,1674,teamA_aggro:1610/1652 teamA_turtle:8/872 teamB_hitrun:976/988 teamB_turnfight:648/839
+11-18 02:16,teamA_aggro,53391,0.583,0.042,0.162,0.213,71,2612,2635,teamC_headon:97/797 teamA_turtle:76/131 teamC_energy:16/965 teamB_hitrun:2/59 teamB_turnfight:18/996
+11-18 02:16,teamA_turtle,57257,0.798,0.111,0.001,0.090,99,2642,2666,teamB_hitrun:2699/2744 teamC_energy:2022/2066 teamC_headon:2026/2073
+11-18 02:16,teamB_turnfight,54638,0.596,0.380,0.003,0.020,89,2326,2426,teamA_aggro:116/1312 teamA_turtle:745/1483 teamC_energy:600/1496 teamC_headon:600/1539
+11-18 02:16,teamC_energy6,54444,0.647,0.313,0.013,0.027,95,1612,1639,teamA_aggro:1669/1702 teamA_turtle:7/796 teamB_hitrun:988/1007 teamB_turnfight:652/842
+11-18 02:16,teamC_headon,54972,0.835,0.127,0.008,0.030,86,1033,1066,teamA_aggro:2638/2657 teamB_hitrun:1382/1399
+11-18 02:26,teamA_aggro,53701,0.518,0.097,0.147,0.238,75,3792,3861,teamA_turtle:643/2049 teamB_hitrun:56/1260 teamB_turnfight:392/2333 teamC_energy:620/1878 teamC_headon:1622/2367
+11-18 02:26,teamB_turnfight,54909,0.474,0.450,0.004,0.072,99,2383,2438,teamA_turtle:333/1376 teamC_energy:1342/1465 teamC_headon:290/1405 teamA_aggro:28/1432
+11-18 02:26,teamC_headon,55291,0.698,0.230,0.014,0.058,93,1452,1456,teamA_aggro:1727/1743 teamB_hitrun:915/928 teamA_turtle:464/901 teamB_turnfight:1132/1241
+11-18 02:55,teamA_aggro,54859,0.760,0.049,0.093,0.098,69,3873,3895,teamA_turtle:2897/3224 teamB_hitrun:1867/2659 teamB_turnfight:1826/2235 teamC_energy:1225/1775 teamC_headon:1782/2241
+11-18 02:55,teamB_turnfight,55497,0.464,0.520,0.001,0.016,101,2425,2460,teamA_aggro:22/1398 teamA_turtle:0/1454 teamC_energy:1890/1902 teamC_headon:81/1340
+11-18 02:55,teamC_energy6,54855,0.745,0.208,0.014,0.033,93,1645,1675,teamA_aggro:1656/1690 teamB_hitrun:1015/1028 teamB_turnfight:662/787 teamA_turtle:13/680
+11-18 03:05,teamA_aggro,55305,0.700,0.078,0.077,0.145,74,3904,3925,teamA_turtle:1618/2541 teamB_hitrun:2180/2811 teamB_turnfight:2184/2459 teamC_energy:1496/1881 teamC_headon:1854/2285
+11-18 03:05,teamB_turnfight,55731,0.505,0.477,0.001,0.016,102,2417,2485,teamA_aggro:22/1183 teamC_energy:1817/1828 teamC_headon:302/1342 teamA_turtle:0/1065
+11-18 03:05,teamC_energy6,55091,0.701,0.228,0.046,0.025,94,1668,1680,teamA_aggro:1740/1760 teamA_turtle:9/690 teamB_hitrun:1006/1014 teamB_turnfight:700/867
+11-18 03:15,teamA_aggro,55746,0.808,0.022,0.060,0.110,66,3942,3960,teamA_turtle:2891/3171 teamB_hitrun:2186/2683 teamB_turnfight:2267/2508 teamC_energy:1425/1872 teamC_headon:1794/2209
+11-18 03:15,teamB_turnfight,55969,0.391,0.601,0.001,0.008,105,2434,2490,teamA_aggro:74/1392 teamA_turtle:1/1477 teamC_energy:1902/1913 teamC_headon:152/1289
+11-18 03:15,teamC_energy6,55331,0.707,0.247,0.014,0.032,94,1696,1706,teamA_aggro:1699/1726 teamB_hitrun:1005/1019 teamB_turnfight:676/871 teamA_turtle:9/683
+11-18 03:25,teamA_turtle,57629,0.711,0.092,0.003,0.193,89,2778,2790,teamB_hitrun:1444/1520 teamC_energy:1783/2368 teamC_headon:1471/1800 teamB_turnfight:1486/1720
+11-18 03:25,teamB_turnfight,56267,0.428,0.556,0.002,0.014,105,2376,2400,teamA_aggro:54/1325 teamA_turtle:1/1481 teamC_energy:1901/1923 teamC_headon:102/1270
+11-18 03:25,teamC_energy6,55637,0.637,0.331,0.005,0.027,101,1592,1628,teamA_aggro:1092/1145 teamA_turtle:3/693 teamB_hitrun:910/922 teamB_turnfight:613/846
+11-18 03:35,teamA_turtle,58137,0.776,0.081,0.006,0.137,84,2856,2865,teamB_hitrun:1680/1713 teamC_energy:2290/2767 teamC_headon:1610/1789 teamB_turnfight:1603/1678
+11-18 03:35,teamC_energy6,56086,0.649,0.306,0.014,0.031,101,1560,1590,teamA_aggro:1022/1076 teamA_turtle:20/693 teamB_hitrun:983/993 teamB_turnfight:744/848
+11-18 03:45,teamA_turtle,58641,0.718,0.092,0.009,0.181,81,2696,2708,teamB_hitrun:1613/1658 teamC_energy:2912/3220 teamC_headon:1569/1746 teamB_turnfight:1604/1686
+11-18 03:45,teamC_energy6,56513,0.660,0.247,0.040,0.054,96,1633,1665,teamA_aggro:1014/1042 teamA_turtle:109/707 teamB_hitrun:965/978 teamB_turnfight:742/851
+11-18 03:55,teamA_turtle,59167,0.753,0.085,0.004,0.158,79,2576,2598,teamB_hitrun:1612/1647 teamC_energy:2941/3270 teamC_headon:1652/1883 teamB_turnfight:1597/1725
+11-18 03:55,teamC_energy6,56947,0.743,0.207,0.015,0.034,101,1636,1671,teamA_aggro:922/950 teamA_turtle:378/931 teamB_hitrun:1004/1020 teamB_turnfight:778/867
+11-18 04:05,teamA_turtle,59750,0.768,0.102,0.004,0.126,84,2545,2579,teamB_hitrun:1666/1683 teamC_energy:3220/3447 teamC_headon:1748/1917 teamB_turnfight:1608/1673
+11-18 04:05,teamC_energy6,57409,0.729,0.233,0.008,0.031,96,1598,1647,teamA_aggro:982/1008 teamA_turtle:377/798 teamB_hitrun:1006/1022 teamB_turnfight:796/883
+11-18 04:15,teamC_energy6,58238,0.773,0.192,0.008,0.028,99,1693,1714,teamA_aggro:1058/1081 teamA_turtle:590/839 teamB_hitrun:1044/1049 teamB_turnfight:839/907

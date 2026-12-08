@@ -1,0 +1,6 @@
+# 본학습 m512 (11-19): 팀 C energy 보상 바탕 + 원뿔 맨 끝 사격 강화 (사용자 결정 11-18 "원뿔 맨 끝을 노리면 보상")
+win_loss: 1.0
+damage_dealt: 0.3
+damage_taken: 0.4
+safe: 0.001
+plugin: 1.0

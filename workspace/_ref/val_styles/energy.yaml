@@ -1,0 +1,6 @@
+# 검증 상대 -- 에너지형: 속도를 지키며 치고 빠진다
+win_loss: 1.0
+damage_dealt: 3.0
+damage_taken: 3.0
+potential_energy: 1.0e-3
+speed: 3.0e-4

@@ -1,0 +1,24 @@
+  red   2024130045_JuyoungKim        출발별 하이브리드 v11 202칸 | v11 202칸 | v11 202칸 | v11 202칸
+  blue  lead                         scripted `lead`
+  a match: abeam x2, chase x2, head-on  (5 engagements)
+
+
+     JSBSim Flight Dynamics Model v1.3.0 [GitHub build 1742/commit 01ea7816288dce9e9f6a1a6dc048014bc65d699e] Apr  9 2026 10:02:36
+            [JSBSim-ML v2.0]
+
+JSBSim startup beginning ...
+
+
+  starts             red wins  blue wins     mutual    timeout
+  abeam                     1          0          0          0
+  abeam swapped             1          0          0          0
+  chase                     1          0          0          0
+  chase swapped             1          0          0          0
+  head-on                   1          0          0          0
+  total                     5          0          0          0
+
+  2024130045_JuyoungKim 5 - 0 lead   (5 engagements)
+  match 1: 5 - 0  ->  2024130045_JuyoungKim wins
+  points (win 2, draw 1): 2024130045_JuyoungKim 2, lead 0
+  left the altitude band: 2024130045_JuyoungKim 0, lead 3, both 0
+학생 모듈 새어 들어옴: [] | 걸린 시간 7 초

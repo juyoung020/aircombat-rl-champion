@@ -1,0 +1,146 @@
+{
+  "v2_fp8": "all+acc16",
+  "seed": 0,
+  "device": "cuda",
+  "action_mode": "discrete",
+  "engine": "gpu",
+  "init_from": null,
+  "t_max": 120.0,
+  "spawn": "arena",
+  "separation_m": 609.6,
+  "decision_hz": 20.0,
+  "pid": 49168,
+  "started": 1794935725.894,
+  "wez": {
+    "cone_deg": 30.0,
+    "r_min": 150.0,
+    "r_max": 1500.0,
+    "track_lock": 1.0,
+    "muzzle_ms": 1050.0
+  },
+  "obs_version": 2,
+  "priv_dim": 18,
+  "obs_dim": 343,
+  "frame_stack": 1,
+  "policy_obs_dim": 361,
+  "policy": "PPO v2 343x1+18(vf 특권)=361 -> 정규화 -> MLP[1024, 1024](Tanh)->9  x2(pi,vf)  2,850,826 params",
+  "params": 2850826,
+  "n_runners": 8160,
+  "vec": "gpu",
+  "opponent": "self",
+  "exploiters": [],
+  "exp_seats": 4,
+  "exp_ent_target": 1.8,
+  "exp_reset_it": 500,
+  "v2_fixed_seats": 0,
+  "v1_fixed_seats": 0,
+  "perm_every": 494,
+  "perm_seats": 6,
+  "total_steps": 50000000000,
+  "n_steps": 96,
+  "rollout": 783360,
+  "batch_size": 65536,
+  "n_epochs": 2,
+  "gamma": 0.998,
+  "gae_lambda": 0.97,
+  "learning_rate": 0.0002,
+  "clip_range": 0.2,
+  "target_kl": 0.03,
+  "ent_coef": 0.003,
+  "vf_coef": 0.5,
+  "max_grad_norm": 0.5,
+  "net_arch": [
+    1024,
+    1024
+  ],
+  "activation": "Tanh",
+  "residual": false,
+  "ent_target": 1.4,
+  "ent_gain": 1.0,
+  "ent_coef_range": [
+    0.001,
+    0.05
+  ],
+  "bc_anchor": 0.0,
+  "bc_anchor_hold": 20000000,
+  "bc_anchor_end": 60000000,
+  "aux_coef": 0.0015,
+  "aux_scale": [
+    0.6,
+    0.6,
+    0.6,
+    0.7,
+    0.7,
+    0.7,
+    3.9,
+    3.9,
+    3.9,
+    3.5,
+    3.5,
+    3.5,
+    24.0,
+    24.0,
+    24.0,
+    16.0,
+    16.0,
+    16.0,
+    68.0,
+    68.0,
+    68.0,
+    37.0,
+    37.0,
+    37.0,
+    0.27,
+    0.23,
+    0.33,
+    0.58,
+    1536.0,
+    0.27,
+    0.23,
+    0.33,
+    0.57,
+    1517.0,
+    0.1,
+    0.1
+  ],
+  "aux_resid": [
+    [
+      10,
+      1
+    ],
+    [
+      10,
+      0
+    ],
+    [
+      20,
+      1
+    ],
+    [
+      20,
+      0
+    ],
+    [
+      40,
+      1
+    ],
+    [
+      40,
+      0
+    ],
+    [
+      60,
+      1
+    ],
+    [
+      60,
+      0
+    ]
+  ],
+  "aux_eng": [
+    20,
+    40
+  ],
+  "aux_dmg": 40,
+  "obs_norm": true
+}

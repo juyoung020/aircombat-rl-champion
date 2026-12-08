@@ -1,0 +1,6 @@
+# 검증 상대 -- 선회전형: 속도를 버리고 급선회로 꼬리를 잡는다
+win_loss: 1.0
+damage_dealt: 3.0
+damage_taken: 3.0
+potential_geom: 3.0e-4
+speed: -3.0e-4

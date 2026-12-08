@@ -1,0 +1,6 @@
+# teamC 정면돌파형: 승패 + 4 km 안 마주보기 + 피해 교환(유리할 때만 붙도록)
+win_loss: 1.0
+headon: 0.001
+damage_dealt: 0.3
+damage_taken: 0.3
+plugin: 0.0002

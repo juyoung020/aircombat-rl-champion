@@ -1,0 +1,85 @@
+#!/bin/bash
+# PBT 검증 적합도 (11-26 사용자: "PBT 는 검증 상대로 판단") -- 학습기가 PBT_VAL_EVERY 이터마다 뜨는 개체 전부
+# (<실행>/<실행>/pbt/val/m<k>_it<it>.zip + it<it>.ready) 를 검증 상대 전부와 결정론 맞대결해 <실행>/<실행>/pbt_val.json 에
+# 개체별 승 · 무 · 패를 적는다 (학습기가 다음 이터에 읽고 고른다).  적합도 = 검증 + 재검증 상대 전부의 평균 (상대마다 판 수가 같다).
+# 맞대결은 GPU (`student/gpu/val_gpu.py`, 우리 CUDA 시뮬) -- 상대마다 6 판 (출발 3 x 좌석 2), 결정론.
+# 기존 검증 루프 (eval.sh) 를 대신한다 -- 회차마다 검증 점수 1 등 개체의 표를 eval.txt 에 이어 붙여 뷰어가 그대로 읽는다.
+# 사용: pbt_eval.sh <실행 이름>.  멈추기: hunt/<실행>/STOP_EVAL
+RN=${1:?실행 이름}; H=/c/aircombat-ab/hunt; D=$H/$RN; RD=$D/$RN; VD=$RD/pbt/val
+LOCK=$D/.pbt_eval.pid
+if [ -f $LOCK ] && kill -0 "$(cat $LOCK)" 2>/dev/null; then echo "이미 돌고 있다 (pid $(cat $LOCK))"; exit 0; fi
+echo $$ > $LOCK
+cd /c/aircombat-rl-private/student
+P="/c/Users/user one/.venvs/aircombat-cu/Scripts/python.exe"
+T=C:/aircombat-rl-private/templates/project_wvr/players
+opps=()
+for z in /c/aircombat-ab/comp/results/round3.zips/*.zip; do opps+=("$(basename $z .zip)=$z"); done
+for z in $H/val_past/*.zip; do opps+=("$(basename $z .zip)=$z"); done
+opps+=("bt3=bt3" "bt4=bt4")
+for z in $H/x512/rivals/*.zip; do opps+=("고정_$(basename $z .zip)=$z"); done
+opps+=("bt=bt" "bt2=bt2")
+while [ ! -f $D/STOP_EVAL ]; do
+  r=$(ls -t $VD/it*.ready 2>/dev/null | head -1)
+  if [ -z "$r" ]; then sleep 20; continue; fi
+  it=$(basename $r .ready); it=${it#it}
+  ropps=()
+  acs=$(grep -o -- "--ace-seats [0-9]*" $D/train.sh | grep -o "[0-9]*$")
+  [ "${acs:-0}" -gt 0 ] || ropps+=("재검_ace=ace")
+  rv=$(grep -o -- "--rivals [^ ]*" $D/train.sh | awk '{print $2}'); rv=${rv//\$R/$D}
+  for k in 1 2; do [ -n "$rv" ] && [ -d "$rv/policy_0${k}_share" ] || ropps+=("재검_연습$k=team:$T/policy_0${k}_share"); done
+  for rz in $H/recheck/*.zip; do [ -f "$rz" ] && ropps+=("재검_$(basename "$rz" .zip)=$rz"); done
+  for b in $(cat $H/recheck/bots.txt 2>/dev/null); do ropps+=("재검_$b=$b"); done
+  zs=(); for z in $(ls $VD/m*_it$it.zip | sort -V); do zs+=("$z"); done
+  out=$D/pbt_eval_it$it.txt
+  echo "$(date +%T) 이터 $it 개체 ${#zs[@]} 검증 시작"
+  # GPU 갠틀릿 (11-26 사용자: "검증 상대 + 재검증 상대 전부, GPU 로 딸깍") -- 개체 전부를 한 배치에, 상대마다 출발 3 x 좌석 2 = 6 판
+  PYTHONUTF8=1 timeout ${PBT_EVAL_TIMEOUT:-900} "$P" -u -m gpu.val_gpu "${zs[@]}" --games ${PBT_EVAL_GAMES:-6} --seed $((80000 + it))     --opp "${opps[@]}" "${ropps[@]}" 2>/dev/null | grep -v "^$\|remark\|플러그인" > $out
+  PYTHONUTF8=1 "$P" - "$out" "$RD/pbt_val.json" "$it" "$r" "$D/eval.txt" "$RN" <<'PY'
+import json, re, sys, time, pathlib
+out, vj, it, rdy, ev, rn = sys.argv[1:]
+blocks, cur = {}, None
+for ln in open(out, encoding="utf-8"):
+    m = re.match(r"== .*?m(\d+)_it\d+\.zip", ln)
+    if m:
+        cur = int(m.group(1)); blocks[cur] = [ln.rstrip("\n")]; continue
+    if cur is not None:
+        blocks[cur].append(ln.rstrip("\n"))
+mem, sc = {}, {}
+for k, lines in blocks.items():
+    w = d = l = 0
+    # 판 수: 상대마다 2 x 시드
+    n = None
+    for ln in lines:
+        m = re.search(r"상대마다 (\d+) 판", ln)
+        if m: n = int(m.group(1))
+    for ln in lines:
+        m = re.match(r"\s+(\S+)\s+.*\((\d+) : (\d+)\)", ln)
+        if not m:
+            continue
+        a, b = int(m.group(2)), int(m.group(3)); w += a; l += b; d += n - a - b
+    if w + d + l and any("최악" in x for x in lines):
+        mem[str(k)] = [w, d, l]; sc[k] = (w + 0.5 * d) / (w + d + l)
+if not mem:
+    print("결과 없음 (시간 제한?)"); sys.exit(0)
+p = pathlib.Path(vj)
+try:
+    st = json.loads(p.read_text(encoding="utf-8"))
+except Exception:
+    st = {"rounds": []}
+st["rounds"].append(dict(it=int(it), changed=open(rdy, encoding="utf-8").read().strip(), members=mem,
+                         time=time.strftime("%Y-%m-%d %H:%M:%S")))
+st["rounds"] = st["rounds"][-200:]
+tmp = p.with_suffix(".json.tmp"); tmp.write_text(json.dumps(st, ensure_ascii=False, indent=1), encoding="utf-8"); tmp.replace(p)
+best = max(sc, key=sc.get)
+with open(ev, "a", encoding="utf-8") as f:
+    f.write(f"### {rn}_it{it}  ({time.strftime('%m-%d %H:%M')}, 이터 {it}, PBT 개체 {best})\n")
+    f.write("\n".join(blocks[best]) + "\n")
+print("검증 적합도 " + "  ".join(f"m{k} {100*v:.1f}%" for k, v in sorted(sc.items())) + f"  -> 1 등 m{best}")
+PY
+  # 다 쓴 스냅샷은 지운다 (1 등만 snaps 에 남긴다)
+  mkdir -p $D/snaps
+  b=$(tail -50 $D/eval.txt | grep -o "PBT 개체 [0-9]*" | tail -1 | grep -o "[0-9]*$")
+  [ -n "$b" ] && cp $VD/m${b}_it$it.zip $D/snaps/${RN}_it$it.zip
+  rm -f $VD/m*_it$it.zip $r
+  for o in $VD/it*.ready; do [ -f "$o" ] || continue; i=$(basename $o .ready); i=${i#it}; [ "$i" -lt "$it" ] && rm -f $VD/m*_it${i}.zip $o; done   # 밀린 옛 회차는 건너뛴다
+done

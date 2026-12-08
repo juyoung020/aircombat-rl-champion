@@ -1,0 +1,12 @@
+win_loss: 1.0
+damage_dealt: 1.5
+damage_taken: 1.0
+potential_geom: 0.0
+potential_energy: 0.0
+alt_floor: 0.0
+run_ahead: -0.0005
+run_any: -0.001
+safe: 0.0
+speed: 0.0
+headon: 0.0005
+plugin: 1.0

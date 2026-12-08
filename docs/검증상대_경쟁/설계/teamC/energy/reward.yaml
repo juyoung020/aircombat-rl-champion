@@ -1,0 +1,5 @@
+# teamC 에너지형 (2 회차): 승패 + 교전 중 속도 (플러그인) + 피해 교환
+win_loss: 1.0
+plugin: 0.0008
+damage_dealt: 0.3
+damage_taken: 0.3

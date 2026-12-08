@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>학습 뷰어</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <div class="brand">학습 뷰어</div>
+    <nav class="tabs">
+      <button class="tab on" data-tab="training" title="곡선과 상대별 전적">학습</button>
+      <button class="tab" data-tab="replay" title="저장된 궤적 3D 재생">재생</button>
+      <button class="tab" data-tab="sim" title="모델 둘을 골라 배치하고 한 판 돌려 보기 (기록이 남는다)">실험</button>
+      <button class="tab" data-tab="tourney" title="스위스 토너먼트 진행 · 순위 (출발별 · 끝 방식별)">토너먼트</button>
+    </nav>
+    <label class="pick">실행 <select id="run"></select></label>
+    <span id="model" class="model"></span>
+    <span id="status" class="status">연결 중...</span>
+  </header>
+
+  <!-- ================= 학습 ================= -->
+  <section id="panel-training" class="panel on">
+    <div id="cards" class="cards"></div>
+
+    <!-- 고장 무늬 경고.  이 저장소가 비싸게 배운 무늬들을 화면이 먼저 말한다 --
+         전부 "승률·손실은 멀쩡한데 망가진" 것들이라 눈으로 찾게 두면 또 놓친다.
+         라벨은 영어, 근거(어떤 값이 어떤 문턱을 넘었는지)는 한국어다. -->
+    <div id="health" class="health"></div>
+
+    <!-- 실행 고르기.  **클릭 한 개로 그 실행 하나만** 본다 (체크박스로 겹쳐 보던
+         것을 2026-09-18 에 단일 선택으로 바꿨다 -- 겹쳐 보기 코드는 app.js 에
+         그대로 남아 있다).
+
+         🔴 **줄이 둘이다.**  위는 실행 목록(서로 바꿔 고르는 선택지), 아래는
+         **지금 고른 실행에 딸린 착취자**다.  한 줄에 섞으면 `g0probe` 옆에
+         `g0probe-exploiter-aggro` 가 같은 무게로 서서 형제처럼 보이는데,
+         실제로는 부모-자식이다.  선택은 **두 줄에 걸쳐 하나**뿐이다. -->
+    <div class="axis-bar">
+      <span class="lbl" title="클릭해서 실행 하나 보기">실행</span>
+      <div class="runsel" id="runsel"></div>
+    </div>
+    <div class="axis-bar" id="exp-row" hidden>
+      <span class="lbl" title="고른 실행의 착취자 — Main 과 같은 프로세스·같은 배치">착취자</span>
+      <div class="runsel" id="runsel-exp"></div>
+    </div>
+    <!-- 🔴 **세 번째 갈래 -- 실험 정책** (2026-09-19).  선회 훈련처럼 본학습이
+         아닌 것이 여기 들어간다.  `runs/labs/<이름>/` 폴더 하나가 실험 실행
+         하나이고, 규약은 `viewer/README.md` 의 "labs" 절에 있다.
+         맞는 폴더가 없으면 줄이 통째로 비고 그렇게 적는다 -- 감추지 않는다.
+         감추면 "이 뷰어에 labs 가 있다" 는 사실 자체가 안 보인다. -->
+    <div class="axis-bar" id="lab-row">
+      <span class="lbl" title="실험 정책 — runs/labs/&lt;이름&gt;/, 본학습 아님">실험</span>
+      <div class="runsel" id="runsel-lab"></div>
+    </div>
+
+    <div class="axis-bar">
+      <span class="lbl">x 축</span>
+      <!-- 값(data-x)은 그대로 두고 보이는 글자만 바꾼다.  `iteration` 은 학습
+           바깥에서도 쓰는 표준어라 살리고, `total_timesteps` 는 SB3 로그 키라
+           화면에는 뜻으로 적는다 (run.json 에는 그 이름으로 남아 있다). -->
+      <button class="xax on" data-x="iter" type="button">이터</button>
+      <button class="xax" data-x="step" type="button">누적 스텝</button>
+      <span class="hint" id="xax-note"></span>
+    </div>
+
+    <!-- 시점 커서.  이 입력이 없어서 S.cursor 가 영영 null 이었고, 그래서 재생
+         탭의 "near this iteration" 이 항상 **최신 iteration** 을 뜻해 아무 궤적도
+         안 걸렸다 (궤적은 63~345 인데 최신은 392).  카드·표·곡선은 이미 커서를
+         받을 준비가 돼 있었다 (`sliceTo`) -- 입력만 다시 단다. -->
+    <div class="axis-bar scrub">
+      <span class="lbl" title="모든 것을 이 이터까지로 자른다 — 카드·전적 표·재생 목록이 따라온다">시점</span>
+      <input id="cursor" type="range" min="1" max="1" step="1" value="1">
+      <b id="cursor-label">-</b>
+      <button id="cursor-now" type="button" hidden title="최신으로 돌아가기">최신</button>
+    </div>
+
+    <div class="axis-bar scrub">
+      <span class="lbl" title="EMA span — alpha = 2 / (span + 1)">EMA span</span>
+      <input id="ema" type="range" min="1" max="32" value="8" step="1" list="ema-stops">
+      <b id="ema-label">-</b>
+      <datalist id="ema-stops">
+        <option value="1" label="1"></option>
+        <option value="8" label="8"></option>
+        <option value="16" label="16"></option>
+        <option value="24" label="24"></option>
+        <option value="32" label="32"></option>
+      </datalist>
+    </div>
+
+    <div class="grid" id="charts"></div>
+
+    <!-- 착취자 셋이 Main 을 몇 % 로 이기는가 (2026-09-18).  `pool_w.json` 의
+         `exp` 칸이 있는 실행에서만 뜬다 -- 없으면 `hidden` 그대로다.
+         상대 표보다 **위**에 둔다: "Main 에 약점이 있나" 가 이 화면에서
+         제일 먼저 읽혀야 하는 줄이다. -->
+    <section class="record" id="exp-panel" hidden></section>
+    <!-- 학습 기술 (2026-11-26): 퀵스타터 · 고정 상대 졸업 · 흡수(킥스타팅) · 엔트로피.  /api/skills -->
+    <section class="record" id="skill-panel" hidden>
+      <div class="record-head"><h2>학습 기술</h2><span class="runtag" id="skill-note"></span></div>
+      <div class="skill-grid" id="skill-grid"></div>
+    </section>
+    <!-- 보상 설정 (12-03): 이 실행이 쓰는 reward.yaml 가중치 + 플러그인 결과 · 모양 항 요약.  /api/reward -->
+    <section class="record" id="reward-panel" hidden>
+      <div class="record-head"><h2>보상 설정</h2><span class="runtag" id="reward-note"></span></div>
+      <div id="reward-body"></div>
+    </section>
+    <!-- 관측 설정 (12-03): 이 실행의 관측 판 칸 묶음 · 가린 칸 · 가치망 특권 칸.  /api/obs -->
+    <section class="record" id="obs-panel" hidden>
+      <div class="record-head"><h2>관측 설정</h2><span class="runtag" id="obs-note"></span></div>
+      <div id="obs-body"></div>
+    </section>
+
+    <!-- 한 시간마다 도는 검증 (`hunt/eval_run.sh` -> `eval.txt`).  학습 상대가 아닌 고정 상대 · 검증 모델과의
+         결정론 맞대결이다.  파일이 없는 실행 폴더에서는 hidden 그대로. -->
+    <section class="record" id="eval-panel" hidden>
+      <div class="record-head"><h2>검증</h2><label class="runtag">출발 <select id="eval-spawn" title="대회 다섯 판 중 어느 출발 판만 볼지 (12-02부터 기록)"></select></label><span class="runtag" id="eval-note"></span><span class="eval-pager" id="eval-pager"></span></div>
+      <div class="eval-wrap"><table id="eval-table"></table></div>
+    </section>
+    <section class="record" id="spawn-panel" hidden>
+      <div class="record-head"><h2>출발별 승률</h2><label class="runtag">상대 <select id="spawn-group" title="어느 상대 묶음의 판만 볼지"></select></label><span class="runtag" id="spawn-note"></span><span class="eval-pager" id="spawn-pager"></span></div>
+      <div class="eval-wrap"><table id="spawn-table"></table></div>
+    </section>
+    <section class="record" id="sp-panel" hidden>
+      <div class="record-head"><h2>재검증 (졸업 상대 · 퇴화 감시)</h2><span class="runtag" id="sp-note"></span><span class="eval-pager" id="sp-pager"></span></div>
+      <div class="eval-wrap"><table id="sp-table"></table></div>
+    </section>
+
+    <section class="record">
+      <div class="record-head">
+        <h2>상대</h2>
+        <!-- 🔴 이 표가 **어느 실행의 몇 번째 iteration** 값인지.  커서를 과거로
+             끌면 표도 같이 잘리는데(`sliceTo`) 그 시점이 화면에 없었다. -->
+        <span class="runtag"><b id="record-run">-</b></span>
+        <label class="window" title="표에 쓰는 상대별 판 수 (최근 N)">
+          표본 창
+          <input id="win" type="range" min="0" max="6" step="1" value="3" list="win-stops">
+          <b id="win-label">100</b>
+        </label>
+        <datalist id="win-stops">
+          <option value="0" label="10"></option>
+          <option value="1" label="20"></option>
+          <option value="2" label="50"></option>
+          <option value="3" label="100"></option>
+          <option value="4" label="200"></option>
+          <option value="5" label="500"></option>
+          <option value="6" label="전체"></option>
+        </datalist>
+      </div>
+      <!-- 좌석 총수와 구성원 수.  **분모**라서 남는다 (share 열이 이 좌석 수로
+           나눈 값이다).  그룹별 좌석 내역은 이 줄의 툴팁으로 갔다 -- 그것은
+           맥락이고, 줄마다의 좌석 수는 아래 표 `share target` 열에 이미 있다. -->
+      <div id="pool-note" class="pool-note"></div>
+      <!-- 🔴 **이번 재배치에서 일어난 일.**  머리글이 아니라 **사건**이라 자리를
+           가른다 -- 매 이터 바뀌는 것을 고정 설명 줄에 섞으면 무엇이 상태이고
+           무엇이 방금 일어난 일인지 구분이 없어진다.  없으면 통째로 숨는다. -->
+      <div id="pool-events" class="pool-events" hidden></div>
+      <!-- 어느 칸이 모집단이고 어느 칸이 잘린 표본인지.  한 줄을 넘지 않는다 --
+           열별 분모·창은 그 열의 머리글과 툴팁으로 갔다. -->
+      <div id="record-src" class="src-note"></div>
+      <table id="record">
+        <thead>
+          <tr>
+            <th data-sort="key">상대</th>
+            <!-- 현역 / 은퇴 / 보관.  좌석이 없는 줄이 왜 없는지를 말한다
+                 (pool_w.json 의 league.status).  줄에 마우스를 얹으면 사유가 뜬다. -->
+            <th data-sort="status"
+                title="pool_w.json league.status — 최신 · 현역 · 고정 · 착취자 사본 · 은퇴 · 보관.
+은퇴: 점수율 95% 하한이 문턱을 넘음 — 좌석은 빼고 전적은 남기며 ttl_it 뒤 복귀.
+보관: 아직 판정 전, 아직 좌석 없음.
+줄에 마우스를 올리면 상대별 사유가 뜬다.">상태</th>
+            <th data-sort="share" id="th-share"
+                title="분모 = Main 좌석 (착취자 학습 좌석은 뺀다), 그 수는 머리글에 적는다.
+목표 = 지금 좌석 배분 (pool_w.json w).
+실제 = 창 안에서 그 상대와 둔 판 / 창 안 전체 판 (Σ progress.json league/&lt;tag&gt;).
+둘 다 합이 100% — 같은 눈금.
+&quot;-&quot; = 창 안에 판 없음 (0% 아님).">목표/실제 비중</th>
+            <th class="smp" data-sort="n" id="th-eps"
+                title="episodes_*.jsonl — 기록하는 환경 1,024 개, 상대별 최근 N 판 (표본 창으로 조절).
+이터당 상한으로 잘린다.">판</th>
+            <th class="smp" data-sort="rate"
+                title="같은 판들의 비율 — 합 100% · 무 = 시간초과 + 동시 격추">격추/피격/무</th>
+            <th class="smp" data-sort="tkill" title="episodes_*.jsonl t — 격추한 판만">격추까지 [s]</th>
+            <th class="smp" data-sort="wez" title="episodes_*.jsonl wez_time">WEZ 체류 [s]</th>
+            <th class="smp" data-sort="track" title="episodes_*.jsonl longest_track">최장 추적 [s]</th>
+            <th class="nosort smp" title="같은 판들의 이동 격추율">추이</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <details class="meta-box">
+      <summary>run.json</summary>
+      <pre id="meta" class="meta"></pre>
+    </details>
+  </section>
+
+  <!-- ================= 재생 ================= -->
+  <section id="panel-replay" class="panel">
+    <div class="replay-bar">
+      <!-- 🔴 **지금 어느 실행의 궤적인가.**  실행을 고르는 자리는 학습 탭에 있고
+           이 탭은 그 선택을 따라오기만 하는데, 따라온 결과가 화면에 안 적혀 있으면
+           "안 따라왔다" 와 구별이 안 된다 (궤적이 하나도 없는 실행에서는 특히). -->
+      <span class="runtag" id="replay-run" title="학습 탭에서 고른 실행을 따른다">-</span>
+      <label>결과 <select id="f-outcome"></select></label>
+      <label>상대 <select id="f-opp"></select></label>
+      <label>출발 <select id="f-start"></select></label>
+      <label title="고르기 · 순서 (값이 큰 판이 맨 위)">보기 <select id="f-view"></select></label>
+      <label class="grow">재생 <select id="replay-list"></select></label>
+      <button id="reload" type="button" title="재생 목록 다시 읽기">새로고침</button>
+      <span id="replay-now" class="now">-</span>
+      <span class="now" title="재생 색 (11-26)"><b style="color:#4d8dff">■ 파랑 = 우리 모델</b> · <b style="color:#ff5757">■ 빨강 = 상대</b></span>
+    </div>
+    <div class="replay-bar">
+      <button id="play" type="button">멈춤</button>
+      <label>속도 <input id="speed" type="range" min="0" max="30" step="0.5" value="8">
+        <span id="speed-label">8.0x</span></label>
+      <label class="grow">시간 <input id="timeline" type="range" min="0" max="1" step="0.001" value="0"></label>
+      <span class="cams">
+        <button class="cam on" data-cam="map" title="고정 카메라 · 휠로 확대">1 지도</button>
+        <button class="cam" data-cam="own" title="학습자 따라가기">2 내 기체</button>
+        <button class="cam" data-cam="opp" title="상대 따라가기">3 상대</button>
+        <button class="cam" data-cam="mid" title="두 기체 중간">4 중간</button>
+      </span>
+      <label class="chk" title="WEZ — Weapon Engagement Zone">
+        <input id="show-wez" type="checkbox" checked> WEZ</label>
+      <label class="chk" title="최근 10 초 비행 궤적선 (꼬리잡기 아님)"><input id="show-trail" type="checkbox" checked> 궤적선</label>
+      <label class="chk" title="시점 커서 ±2 이터 안의 판">
+        <input id="f-near" type="checkbox"> 이 이터 근처</label>
+    </div>
+    <!-- 🔴 궤적 목록의 상대·결과·iteration 은 **판 기록에서 붙인다.**  그 판 기록은
+         서버 상한(`server.MAX_ROWS`)에서 잘리므로, 상한을 넘긴 실행에서는 옛 궤적이
+         조용히 `?` 가 된다.  왜 `?` 인지가 없으면 "기록이 깨졌나" 로 읽힌다. -->
+    <div id="replay-note" class="src-note" hidden></div>
+    <div class="stage">
+      <div id="scene"></div>
+      <div id="hud" class="hud"></div>
+    </div>
+    <div id="bars" class="bars"></div>
+  </section>
+
+
+  <!-- ================= 실험 (12-01) ================= -->
+  <!-- 위 = 빨강 · 파랑 고르기 (누르면 놓을 쪽, 옆 목록 = 모델), 가운데 = 고정 지도 (누르면 놓기, 누른 채 움직이면 기수),
+       아래 = 시작 · 재생.  세부 설정 · 기록은 왼쪽 칸 (폰은 아래에서 올라오는 창).  판마다 기록 (sim_lab/0012.json · .npz) -->
+  <section id="panel-sim" class="panel">
+    <div class="sim">
+      <div class="sim-main">
+        <div class="sim-pick">
+          <div class="sim-pk red on" data-side="red">
+            <button type="button" class="sim-put-btn" data-side="red">빨강</button>
+            <select class="sim-m" data-side="red"></select>
+            <button type="button" class="sim-fav" data-side="red" title="고른 모델을 즐겨찾기 (목록 맨 위) 에 넣기 · 빼기">☆</button>
+          </div>
+          <div class="sim-pk blue" data-side="blue">
+            <button type="button" class="sim-put-btn" data-side="blue">파랑</button>
+            <select class="sim-m" data-side="blue"></select>
+            <button type="button" class="sim-fav" data-side="blue" title="고른 모델을 즐겨찾기 (목록 맨 위) 에 넣기 · 빼기">☆</button>
+          </div>
+        </div>
+        <div class="sim-spawns" title="대회 한 대진 다섯 출발 (교수님 config.yaml scenarios) -- 빨강 = 우리 (교수님 red), 바꿈 = 두 출발만 맞바꿈">
+          <span class="hint">출발</span>
+          <button type="button" data-sp="abeam">나란히</button>
+          <button type="button" data-sp="abeam_sw">나란히 바꿈</button>
+          <button type="button" data-sp="chase">추격 · 쫓음</button>
+          <button type="button" data-sp="chase_sw">추격 · 쫓김</button>
+          <button type="button" data-sp="headon">정면</button>
+          <label class="hint" title="match.py 첫 대진 (seed0 1,000,000) 의 기수 · 속도 흔들림 그대로 -- 예선에서 실제로 나는 출발"><input id="sim-sp-off" type="checkbox"> 공식 대진 흔들림</label>
+        </div>
+        <canvas id="sim-map" class="sim-map"></canvas>
+        <canvas id="sim-alt" class="sim-alt"></canvas>
+        <div class="sim-bar">
+          <button id="sim-start" type="button" class="primary">▶ 시작</button>
+          <button id="sim-play" type="button">재생</button>
+          <select id="sim-speed"><option value="0.5">0.5x</option><option value="1">1x</option><option value="2">2x</option><option value="4" selected>4x</option><option value="8">8x</option></select>
+          <button id="sim-edit" type="button" title="이 출발 그대로 배치 화면으로 -- 고쳐서 다시 돌리기">배치</button>
+          <button id="sim-open-setup" type="button" class="m-only">설정</button>
+          <button id="sim-open-rec" type="button" class="m-only">기록</button>
+        </div>
+        <div class="sim-tline">
+          <input id="sim-time" type="range" min="0" max="1" step="0.0005" value="0">
+          <span id="sim-tlabel" class="hint"></span>
+        </div>
+        <div id="sim-status" class="sim-status"></div>
+      </div>
+      <aside class="sim-side" id="sim-side" data-show="setup">
+        <div class="sim-sheet-h m-only"><b id="sim-sheet-title">설정</b><button type="button" id="sim-close">닫기</button></div>
+        <div class="sim-setup">
+          <div class="sim-team red">
+            <div class="sim-h"><b>빨강</b> <span class="sim-cur" data-side="red"></span></div>
+            <input class="sim-q" data-side="red" type="text" placeholder="모델 찾기 (이름 일부) -- 위 목록이 걸러진다">
+            <div class="sim-row">
+              <label>x <input class="sim-x" data-side="red" type="number" step="100"></label>
+              <label>y <input class="sim-y" data-side="red" type="number" step="100"></label>
+              <label>기수 <input class="sim-hdg" data-side="red" type="number" step="5"></label>
+            </div>
+            <div class="sim-row">
+              <label>속도 <input class="sim-kt" data-side="red" type="number" step="10" min="300" max="650"> kt</label>
+              <label>체력 <input class="sim-health" data-side="red" type="number" step="0.05" min="0.05" max="1"></label>
+            </div>
+          </div>
+          <div class="sim-team blue">
+            <div class="sim-h"><b>파랑</b> <span class="sim-cur" data-side="blue"></span></div>
+            <input class="sim-q" data-side="blue" type="text" placeholder="모델 찾기 (이름 일부) -- 위 목록이 걸러진다">
+            <div class="sim-row">
+              <label>x <input class="sim-x" data-side="blue" type="number" step="100"></label>
+              <label>y <input class="sim-y" data-side="blue" type="number" step="100"></label>
+              <label>기수 <input class="sim-hdg" data-side="blue" type="number" step="5"></label>
+            </div>
+            <div class="sim-row">
+              <label>속도 <input class="sim-kt" data-side="blue" type="number" step="10" min="300" max="650"> kt</label>
+              <label>체력 <input class="sim-health" data-side="blue" type="number" step="0.05" min="0.05" max="1"></label>
+            </div>
+          </div>
+          <div class="sim-row">
+            <label class="grow">이름 <input id="sim-name" type="text" placeholder="시나리오 이름 (예: 선회 중 꼬리 1 km)"></label>
+          </div>
+          <div class="sim-row">
+            <label>시간 <input id="sim-tmax" type="number" value="120" min="5" max="300" step="5"> 초</label>
+            <label class="grow" title="CPU = 교수님 대회 환경 (JSBSim) 그대로, 실시간.  GPU = 학습 시뮬 (끝까지 계산한 뒤 재생, 한쪽은 학습 모델 zip)">환경
+              <select id="sim-engine"><option value="cpu" selected>CPU · 대회 환경</option><option value="gpu">GPU · 학습 시뮬</option></select></label>
+          </div>
+          <div class="hint">지도: 누르면 고른 쪽 (위 빨강 / 파랑) 을 그 자리에 놓고, 누른 채 움직이면 기수가 그쪽으로 · 기체를 끌면 옮기기 · 기수 앞 점 끌기 = 기수만</div>
+          <div class="sim-gridcfg">
+            <div class="sim-h"><b>바둑판 전체 스폰 (GPU)</b> <span class="hint">빨강 배치가 가운데, 파랑을 모든 교차점 x 모든 방향에</span></div>
+            <div class="sim-row">
+              <label>반폭 <input id="sim-g-half" type="number" value="5" min="1" max="20" step="1"> km</label>
+              <label>간격 <input id="sim-g-step" type="number" value="1" min="0.25" max="5" step="0.25"> km</label>
+              <label>방향 간격 <input id="sim-g-hstep" type="number" value="45" min="15" max="180" step="15"> 도</label>
+            </div>
+            <div class="sim-row"><label><input id="sim-g-swap" type="checkbox" checked> 자리 바꿔 한 번 더 (양쪽 모델이 모든 자리를 겪는다)</label></div>
+            <div class="sim-row"><label>같은 출발 <input id="sim-g-reps" type="number" value="1" min="1" max="8" step="1"> 번 (두 번째부터 위치 20 m · 기수 0.5 도 흔들기 -- 한 판짜리 잡음을 평균)</label></div>
+            <div class="sim-row"><label><input id="sim-g-team6" type="checkbox"> 파랑 = 검증 상대 6 개 (team*) 차례로 -- 상대마다 기록 하나</label></div>
+            <div class="sim-row"><label><input id="sim-g-show" type="checkbox" checked> 지도에 바둑판 자리 보기</label></div>
+            <div class="sim-row"><button id="sim-g-start" type="button" class="primary">▦ 바둑판 시작</button> <span id="sim-g-count" class="hint"></span></div>
+            <div class="sim-row"><button id="sim-g-polar" type="button" class="primary">◎ 극좌표 + 속도</button>
+              <span class="hint">거리 0.4 ~ 5 km (가까울수록 촘촘) x 방위 30 도 x 기수 45 도 x 우리 속도 느림 · 보통 · 빠름 (파랑 450 kt), 많이 진 배치는 흔들어 3 번 더 -- 상대당 약 3,900 판</span></div>
+            <div class="sim-row"><button id="sim-g-arena" type="button">▶ 대회 출발</button> <input id="sim-g-narena" type="number" value="250" min="5" max="6000" step="5"> 판 (대진 5 판씩, 첫 대진 = 대회 공식 출발)
+              <span class="hint">대회 한 대진 5 판 (나란히 · 나란히 바꿈 · 추격 빨강이 쫓음 · 추격 파랑이 쫓음 · 정면, 교수님 match.py 와 같은 씨앗 -- 첫 대진 = 대회 공식 출발) · 피해 조준 x 후방 -- 결과에서 진 판을 갈라 칠 수 있다</span></div>
+          </div>
+        </div>
+        <div class="sim-grid" id="sim-grid" hidden>
+          <div class="sim-h"><b id="sim-grid-title">바둑판 결과</b> <span class="hint" id="sim-grid-hint">자리 색 = 모든 방향 평균 (빨강 승 ↔ 파랑 승) · 칸 왼쪽 그대로 · 오른쪽 자리 바꿈 · 누르면 그 자리 방향들</span>
+            <button id="sim-grid-fork" type="button" title="이 기록의 진 판들을 처음부터 그대로 다시 밟아 끝나기 5 · 10 · 20 초 전에서 놓아 준다 -- 작은 차이로 빠져나갈 수 있었나">⑂ 진 판 갈라 치기</button></div>
+          <div id="sim-grid-sum" class="sim-rep-sum"></div>
+          <div id="sim-grid-charts" class="sim-grid-charts"></div>
+          <div id="sim-grid-pos" class="sim-grid-pos"></div>
+          <div id="sim-grid-codes" class="sim-rep-sum"></div>
+        </div>
+        <div class="sim-report">
+          <div class="sim-h"><b>교전 리포트</b> <span class="hint">교범 용어 · 누르면 그 시점으로</span></div>
+          <div id="sim-rep-sum" class="sim-rep-sum"></div>
+          <div id="sim-rep" class="sim-rep"><div class="hint">판이 끝나면 여기에 붙는다</div></div>
+        </div>
+        <div class="sim-report" id="sim-nn">
+          <div class="sim-h"><b>신경망</b> <span class="hint">재생하는 스텝마다 우리 (빨강) 정책망 안 -- 출력 · 입력 기여 · 뉴런</span>
+            <button id="sim-nn-go" type="button">다시 계산</button> <label class="hint"><input id="sim-nn-auto" type="checkbox" checked> 켜기</label></div>
+          <div id="sim-nn-spawn" class="hint"></div>
+          <div id="sim-nn-status" class="hint"></div>
+          <div id="sim-nn-body"><div class="hint">판을 열면 전체 스텝을 계산해 재생에 맞춰 보여 준다</div></div>
+        </div>
+        <div class="sim-records">
+          <div class="sim-h"><b>실험 기록</b> <span class="hint">#번호로 말하면 바로 찾는다 · 누르면 재생 · 출발도 그대로</span></div>
+          <div id="sim-list" class="sim-list"></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ================= 토너먼트 (12-02) ================= -->
+  <section id="panel-tourney" class="panel">
+    <div class="tn-h" style="margin-top:0">대회 <select id="tn-dir" title="스위스 출력 폴더 (C:/aircombat-ab/hunt/swiss_1202/*) -- 최근 순"></select>
+      <span class="hint">run = 모델 전부 3,297 · top300 = 1 차 상위 300 재대회</span></div>
+    <div id="tn-cards" class="cards"></div>
+    <div id="tn-log" class="hint tn-log"></div>
+    <h3 class="tn-h">최근 끝난 경기 <span class="hint">빨강 = 개체 쪽 · 결과 = 판 승-무-패 (빨강 기준) · 판 칸 = 출발별 결과와 끝 까닭</span></h3>
+    <div id="tn-recent" class="tn-wide"></div>
+    <div id="tn-prov" class="hint" style="margin-top:8px;color:var(--accent)"></div>
+    <h3 class="tn-h">출발별 1 등 <span class="hint">그 모델 쪽에서 본 출발, (승 + 무/2) / 판 -- 칸 = 승 · 패 · 무</span></h3>
+    <div id="tn-leaders" class="tn-grid"></div>
+    <h3 class="tn-h">끝 방식별</h3>
+    <div id="tn-ends" class="tn-grid"></div>
+    <h3 class="tn-h">폴더별</h3>
+    <div id="tn-folders" class="tn-wide"></div>
+    <h3 class="tn-h">순위 <span id="tn-count" class="hint"></span>
+      <input id="tn-find" class="tn-find" placeholder="이름으로 찾기 (전체에서)"></h3>
+    <div id="tn-table" class="tn-wide"></div>
+    <div id="tn-src" class="hint" style="margin-top:6px"></div>
+  </section>
+
+  <script type="module" src="/app.js"></script>
+  <script type="module" src="/nn.js"></script>
+</body>
+</html>

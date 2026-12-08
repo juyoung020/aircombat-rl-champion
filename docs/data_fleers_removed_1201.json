@@ -1,0 +1,115 @@
+{
+ "rule": "판의 1/3 이상에서 20 초 넘게 등 돌리고 (ATA>110) 2 km 밖에서 거리 벌리며 직진 + 끝 거리 중앙값 4 km 이상, 또는 도망 평균 40 초 이상 + 끝 거리 10 km 이상 (s68 it15100 상대 32 판 결정론)",
+ "removed": [
+  {
+   "name": "cv_exp_기회주의_it56270_k1",
+   "flee_mean_s": 63.4,
+   "long20_share": 0.78,
+   "end_km_median": 13.3,
+   "main_wdl": [
+    27,
+    5,
+    0
+   ]
+  },
+  {
+   "name": "past_c512_it2000",
+   "flee_mean_s": 63.3,
+   "long20_share": 0.75,
+   "end_km_median": 11.4,
+   "main_wdl": [
+    1,
+    31,
+    0
+   ]
+  },
+  {
+   "name": "past_m512_quick_0919",
+   "flee_mean_s": 60.0,
+   "long20_share": 0.88,
+   "end_km_median": 16.1,
+   "main_wdl": [
+    0,
+    32,
+    0
+   ]
+  },
+  {
+   "name": "past_c512_it1000",
+   "flee_mean_s": 57.9,
+   "long20_share": 0.91,
+   "end_km_median": 10.0,
+   "main_wdl": [
+    1,
+    31,
+    0
+   ]
+  },
+  {
+   "name": "past_p512_it220",
+   "flee_mean_s": 55.5,
+   "long20_share": 0.88,
+   "end_km_median": 5.1,
+   "main_wdl": [
+    7,
+    25,
+    0
+   ]
+  },
+  {
+   "name": "oe_exp_반격거북이_it38409_k1",
+   "flee_mean_s": 45.9,
+   "long20_share": 0.06,
+   "end_km_median": 11.3,
+   "main_wdl": [
+    18,
+    14,
+    0
+   ]
+  },
+  {
+   "name": "past_p512_it310",
+   "flee_mean_s": 40.3,
+   "long20_share": 0.88,
+   "end_km_median": 5.8,
+   "main_wdl": [
+    22,
+    10,
+    0
+   ]
+  },
+  {
+   "name": "past_p512_it400",
+   "flee_mean_s": 34.3,
+   "long20_share": 0.41,
+   "end_km_median": 5.1,
+   "main_wdl": [
+    12,
+    12,
+    8
+   ]
+  },
+  {
+   "name": "past_c512_it3000",
+   "flee_mean_s": 31.9,
+   "long20_share": 0.34,
+   "end_km_median": 6.8,
+   "main_wdl": [
+    9,
+    23,
+    0
+   ]
+  },
+  {
+   "name": "past_w512b_it200",
+   "flee_mean_s": 31.8,
+   "long20_share": 0.53,
+   "end_km_median": 4.5,
+   "main_wdl": [
+    18,
+    14,
+    0
+   ]
+  }
+ ]
+}

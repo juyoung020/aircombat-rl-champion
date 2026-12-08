@@ -1,0 +1,739 @@
+:root {
+  color-scheme: dark;            /* 스크롤바 · 폼 기본색도 어둡게 (검증 표 가로 스크롤바가 흰색으로 떴다) */
+  --bg: #0f1216;
+  --panel: #161b22;
+  --panel2: #1d232c;
+  --line: #262d36;
+  --fg: #d8dee6;
+  --dim: #8b95a3;
+  --good: #4ade80;
+  --bad: #f87171;
+  --warn: #fbbf24;
+  --accent: #60a5fa;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 13px/1.5 "Segoe UI", system-ui, sans-serif;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  padding: 8px 16px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.brand { font-weight: 600; letter-spacing: .02em; white-space: nowrap; flex: none; }
+.tabs { display: flex; gap: 4px; flex: none; }
+
+button, select, input[type=text] {
+  background: var(--panel2);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 4px 10px;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:hover, select:hover { border-color: var(--accent); }
+button.on, .tab.on { background: var(--accent); color: #0b0f14; border-color: var(--accent); }
+button:focus-visible, select:focus-visible, input:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 1px;
+}
+.pick {
+  color: var(--dim); display: flex; align-items: center; gap: 6px;
+  font-size: 12px; flex: none; white-space: nowrap;
+}
+.pick select { max-width: 300px; }
+.status {
+  margin-left: auto; color: var(--dim); font-variant-numeric: tabular-nums;
+  flex: none; white-space: nowrap;
+}
+
+/* ---------- 모델 / 진행도 / live ---------- */
+.model {
+  display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--dim);
+  flex: 1 1 240px; min-width: 0; white-space: nowrap;
+}
+.model .nm {
+  color: var(--fg); font-family: ui-monospace, "Consolas", monospace;
+  overflow: hidden; text-overflow: ellipsis; min-width: 0;
+}
+.model .prog {
+  display: inline-block; width: 90px; height: 6px; border-radius: 3px;
+  background: #222932; border: 1px solid #333c48; overflow: hidden;
+}
+.model .prog { flex: none; }
+.model .prog u { display: block; height: 100%; background: var(--accent); }
+.model .pv { font-variant-numeric: tabular-nums; flex: none; }
+
+.badge {
+  display: inline-flex; align-items: center; gap: 5px; flex: none;
+  border-radius: 10px; padding: 1px 8px; font-size: 10.5px; white-space: nowrap;
+  border: 1px solid var(--line); background: var(--panel2); color: var(--dim);
+}
+.badge.live { color: var(--good); border-color: #2c5a3e; background: #15251c; }
+.badge.live i {
+  width: 6px; height: 6px; border-radius: 50%; background: var(--good);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .2; } }
+@media (prefers-reduced-motion: reduce) { .badge.live i { animation: none; } }
+
+.panel { display: none; padding: 16px; }
+.panel.on { display: block; }
+
+.hint { color: var(--dim); font-size: 11px; }
+.hint .sep { opacity: .4; margin: 0 6px; }
+kbd {
+  background: var(--panel2); border: 1px solid var(--line); border-bottom-width: 2px;
+  border-radius: 4px; padding: 0 4px; font: 11px/1.4 ui-monospace, monospace;
+  color: var(--fg);
+}
+
+/* ---------- 카드 ---------- */
+.cards { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 14px;
+  min-width: 124px;
+}
+.card .k { color: var(--dim); font-size: 11px; display: flex; gap: 6px; align-items: baseline; }
+.card .k .u { opacity: .55; font-size: 10px; }
+.card .v { font-size: 20px; font-variant-numeric: tabular-nums; line-height: 1.3; }
+/* 값이 없을 때는 "-" 대신 왜 비었는지 */
+.card .v.none { font-size: 11px; color: var(--dim); line-height: 1.35; max-width: 150px; }
+.cards .card:first-child { border-color: #35506e; background: #182231; }
+
+/* ---------- 실행 고르기 / x축 ---------- */
+.axis-bar { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+/* 🔴 `display:flex` 가 `[hidden]` 의 기본 `display:none` 을 이긴다 -- 이 줄이 없으면
+   착취자가 없는 실행에서 "exploiters" 머리표만 남은 빈 줄이 뜬다. */
+.axis-bar[hidden] { display: none; }
+.axis-bar .lbl { color: var(--dim); font-size: 11px; margin-right: 4px; min-width: 66px; }
+.axis-bar button { padding: 3px 10px; font-size: 12px; }
+.axis-bar .hint { margin-left: 8px; }
+
+/* 실행 칩.  **클릭 한 개로 하나만** 고른다 (체크박스가 아니라 버튼이다).
+   고른 것은 왼쪽 굵은 막대 + 밝은 배경으로 눈에 띄게 하고, 나머지는 흐리게 둔다 --
+   "지금 무엇을 보고 있나" 가 한눈에 안 들어오면 착취자와 Main 을 헷갈린다. */
+.runsel { display: flex; gap: 6px; flex-wrap: wrap; }
+.runchip {
+  display: flex; align-items: center; gap: 6px; cursor: pointer;
+  background: var(--panel2); border: 1px solid var(--line); border-radius: 5px;
+  padding: 3px 10px 3px 7px; font-size: 12px; color: var(--fg);
+  font-family: inherit; text-align: left; opacity: .5;
+  border-left-width: 3px; border-left-color: transparent;
+}
+.runchip:hover { border-color: var(--accent); opacity: .85; }
+.runchip.base {
+  opacity: 1; background: #1c2735; border-color: #3c4a5c;
+  border-left-color: var(--accent); box-shadow: 0 0 0 1px #2b3a4d inset;
+}
+.runchip i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; opacity: .4; }
+.runchip.base i { opacity: 1; }
+.runchip .nm { font-weight: 400; }
+.runchip.base .nm { font-weight: 600; }
+.runchip .sub { color: var(--dim); font-size: 10px; }
+.runchip .badge { padding: 0 6px; font-size: 10px; }
+.runchip.running { border-color: #2c5a3e; }
+/* 착취자 줄.  Main 줄과 성격이 다르다 (부모-자식) -- 줄을 갈라 놓고 왼쪽에
+   어느 실행에 딸린 것인지를 적는다.  착취자가 없는 실행에서는 줄이 통째로 숨는다. */
+.runchip.exp { border-left-color: #4c3f75; }
+.runchip.exp.base { border-left-color: #a78bfa; }
+/* 실험(`labs`) 줄.  본학습도 착취자도 아닌 **세 번째 갈래**라 색을 따로 준다 --
+   곡선이 비어 있어도 고장이 아니라는 사실이 줄 단위로 읽혀야 한다. */
+.runchip.lab { border-left-color: #3f5a4c; }
+.runchip.lab.base { border-left-color: #34d399; }
+.runsel .owner {
+  color: var(--dim); font-size: 11px; align-self: center; margin-right: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 시점 스크럽 */
+.scrub input[type=range] { width: 320px; max-width: 46vw; }
+.scrub b { color: var(--fg); font-weight: 500; font-variant-numeric: tabular-nums; font-size: 12px; }
+.scrub b.past { color: var(--warn); }
+.scrub button { font-size: 11px; padding: 3px 9px; border-color: var(--warn); color: var(--warn); }
+.scrub button:hover { background: #2a230f; }
+
+/* ---------- 차트 ---------- */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 10px; }
+.chart {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px 6px;
+}
+.chart h3 {
+  margin: 0 0 4px; font-size: 12px; font-weight: 600; color: var(--fg);
+  display: flex; align-items: baseline; gap: 8px;
+}
+.chart h3 .u { color: var(--dim); font-weight: 400; font-size: 10px; }
+.chart canvas { width: 100%; height: 156px; display: block; }
+.legend { display: flex; gap: 10px; flex-wrap: wrap; font-size: 11px; color: var(--dim); padding: 3px 0 0; align-items: center; }
+.legend i { display: inline-block; width: 11px; height: 3px; margin-right: 4px; vertical-align: middle; }
+/* 겹쳐 볼 때는 색이 실행, 선 모양이 계열 */
+.legend i.ln { height: 0; border-top-width: 2px; border-top-color: var(--dim); background: none; }
+.legend i.solid { border-top-style: solid; }
+.legend i.dashed { border-top-style: dashed; }
+.legend i.dotted { border-top-style: dotted; }
+.legend i.double { border-top-style: double; border-top-width: 4px; }
+.legend .gap { width: 1px; height: 11px; background: var(--line); margin: 0 2px; }
+.legend .only { opacity: .8; }
+.chart .curval {
+  color: var(--fg); font-size: 10.5px; padding-top: 3px; line-height: 1.5;
+  font-variant-numeric: tabular-nums; opacity: .9;
+}
+
+/* ---------- 전적 ---------- */
+.record { margin-top: 18px; }
+.record-head { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; flex-wrap: wrap; }
+.record-head h2 { font-size: 14px; margin: 0; }
+/* 이 표가 어느 실행·몇 번째 iteration 의 값인지.  카드·곡선과 같은 시점인지
+   한눈에 봐야 한다 (커서를 과거로 끌면 표도 같이 잘린다). */
+.record-head .runtag { color: var(--dim); font-size: 11px; font-variant-numeric: tabular-nums; }
+.record-head .runtag b { color: var(--fg); font-weight: 500; }
+.window { color: var(--dim); display: flex; align-items: center; gap: 8px; }
+.window input { width: 150px; }
+.window b { color: var(--fg); font-weight: 500; min-width: 44px; font-variant-numeric: tabular-nums; }
+
+/* 상대 표 위 한 줄 (좌석 배정 · 구성원).  값이 없는 실행에서는 비어 있으므로
+   `:empty` 로 여백까지 없앤다 -- 빈 줄이 남으면 표가 떠 있어 보인다. */
+.pool-note { color: var(--dim); font-size: 11px; margin-bottom: 8px;
+             font-variant-numeric: tabular-nums; }
+.pool-note:empty { margin: 0; }
+
+/* 🔴 **이번 재배치에서 일어난 일.**  고정 설명(`pool-note`)과 **자리를 가른다** --
+   매 이터 바뀌는 것을 상태 설명에 섞으면 무엇이 방금 일어난 일인지 안 보인다.
+   색·폰트는 이미 있는 것만 쓴다. */
+.pool-events {
+  color: var(--dim); font-size: 11px; margin-bottom: 8px;
+  display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;
+}
+/* 🔴 `display:flex` 가 `[hidden]` 의 기본 `display:none` 을 이긴다 -- 위 `.axis-bar`
+   와 같은 함정이다.  이 줄이 없으면 실행을 갈아타도 **앞 실행의 재배치 사건**이
+   그대로 남는다 (실측: `labs` 실행을 골랐는데 "RESEAT recalled self@4347" 이
+   붙어 있었다 -- 그 실행에는 좌석도 상대풀도 없다). */
+.pool-events[hidden] { display: none; }
+.pool-events .tag {
+  color: var(--warn); border: 1px solid #5c4a20; background: #221e14;
+  border-radius: 4px; padding: 0 6px; font-size: 10px;
+  text-transform: uppercase; letter-spacing: .03em;
+}
+.pool-events b { color: var(--fg); font-weight: 500; }
+.pool-events b.bad { color: var(--bad); }
+
+/* 🔴 **기준선은 읽는 사람이 보러 온 수다.**  산문에 파묻지 않고 카드로 꺼낸다
+   (`drawExploiters`).  카드 CSS 를 그대로 쓰되 머리줄 안에서는 조금 작게. */
+.record-head .card { padding: 5px 10px; min-width: 0; }
+.record-head .card .v { font-size: 16px; }
+.record-head .card .v.none { font-size: 16px; color: var(--dim); }
+.src-note[hidden] { display: none; }
+
+table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+th, td { padding: 6px 10px; text-align: right; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--dim); font-weight: 500; font-size: 11px; white-space: nowrap; }
+th[data-sort] { cursor: pointer; user-select: none; }
+th[data-sort]:hover { color: var(--fg); }
+th.sorted { color: var(--accent); }
+th.sorted::after { content: " ▾"; font-size: 9px; }
+th.sorted[data-dir=asc]::after { content: " ▴"; }
+tbody tr:hover { background: #1b222b; }
+tbody tr:last-child td { border-bottom: none; }
+td.win { color: var(--good); }
+td.loss { color: var(--bad); }
+tr.empty td { text-align: center; color: var(--dim); padding: 18px; }
+td.spark { width: 100px; padding: 2px 10px; }
+td.spark canvas { width: 90px; height: 22px; display: block; margin-left: auto; }
+
+.meta-box { margin-top: 18px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.meta-box summary { cursor: pointer; padding: 6px 10px; color: var(--dim); font-size: 11px; }
+.meta { margin: 0; padding: 0 12px 10px; color: var(--dim); font-size: 11px; white-space: pre-wrap; }
+
+/* ---------- 재생 ---------- */
+.replay-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.replay-bar label { color: var(--dim); display: flex; align-items: center; gap: 6px; }
+.replay-bar .grow { flex: 1; min-width: 220px; }
+.replay-bar .grow input, .replay-bar .grow select { flex: 1; min-width: 0; }
+/* 글자가 Pause <-> Play 로 바뀌어도 버튼이 늘었다 줄었다 하지 않게 */
+#play { min-width: 68px; }
+.cams { display: flex; gap: 4px; }
+.chk { cursor: pointer; }
+.keys { margin: 0 0 8px; }
+.now {
+  color: var(--dim); font-size: 12px; font-variant-numeric: tabular-nums;
+  border-left: 3px solid var(--line); padding-left: 8px; white-space: nowrap;
+}
+.now.win { border-left-color: var(--good); color: var(--fg); }
+.now.loss { border-left-color: var(--bad); color: var(--fg); }
+/* 🔴 **어느 실행의 궤적인가.**  이 탭에는 실행을 고르는 자리가 없고 학습 탭의
+   선택을 따라오기만 하므로, 따라온 결과가 화면에 적혀 있어야 한다. */
+.replay-bar .runtag {
+  color: var(--fg); font-size: 12px; font-weight: 500;
+  border-left: 3px solid var(--accent); padding-left: 8px; white-space: nowrap;
+}
+
+.stage { position: relative; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+#scene { width: 100%; height: 70vh; background: #0b1016; touch-action: none; cursor: grab; }
+#scene:active { cursor: grabbing; }
+
+.hud {
+  position: absolute; left: 12px; bottom: 12px; right: 12px;
+  display: flex; gap: 8px 18px; flex-wrap: wrap; align-items: center;
+  background: rgba(11, 16, 22, .72);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.hud .hg { display: flex; align-items: center; gap: 6px; }
+.hud .hg.wide { min-width: 210px; }
+.hud b { color: var(--dim); font-weight: 500; font-size: 11px; }
+.hud .v { color: var(--fg); }
+.hud .hot { color: var(--good); }
+.hud .cold { color: var(--dim); }
+.hud .danger { color: var(--bad); }
+
+/* WEZ 램프 -- 켜지면 빛난다 */
+.hud .lamps { gap: 12px; }
+.hud .lamp { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--dim); }
+.hud .lamp i {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: #2a323d; border: 1px solid #39424f;
+}
+.hud .lamp.on { color: var(--good); }
+.hud .lamp.on i { background: var(--good); border-color: var(--good); box-shadow: 0 0 8px var(--good); }
+.hud .lamp.danger.on { color: var(--bad); }
+.hud .lamp.danger.on i { background: var(--bad); border-color: var(--bad); box-shadow: 0 0 8px var(--bad); }
+
+/* 막대 -- HP 와 조준 유지 */
+.bar {
+  position: relative; display: inline-block;
+  width: 84px; height: 9px; border-radius: 5px;
+  background: #222932; border: 1px solid #333c48; overflow: hidden;
+}
+.bar i { display: block; height: 100%; width: 0%; background: var(--good); transition: width .06s linear; }
+.bar i.warn { background: var(--warn); }
+.bar i.low { background: var(--bad); }
+.bar.lock { width: 110px; overflow: visible; }
+.bar.lock i { background: var(--dim); border-radius: 5px 0 0 5px; }
+.bar.lock i.lock-on { background: var(--good); box-shadow: 0 0 8px rgba(74, 222, 128, .8); }
+/* 1.0 s 잠금선 */
+.bar.lock u {
+  position: absolute; top: -3px; bottom: -3px; width: 2px;
+  background: var(--warn); border-radius: 1px;
+}
+
+#record td.share { color: var(--dim); font-variant-numeric: tabular-nums; }
+
+/* 조준 유지 / HP -- 장면 아래 한 줄.  HUD 안에 두면 장면을 가린다. */
+.bars {
+  display: flex; gap: 18px; flex-wrap: wrap; align-items: center;
+  margin-top: 8px; padding: 8px 12px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 6px;
+}
+.bars .bg { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 210px; }
+.bars .bg b { color: var(--dim); font-weight: 500; font-size: 11px; white-space: nowrap; }
+.bars .bar { flex: 1; min-width: 80px; }
+.hud .act { font-variant-numeric: tabular-nums; letter-spacing: -.2px; }
+#record td.wld { font-variant-numeric: tabular-nums; white-space: nowrap; }
+#record td.dim { color: var(--dim); }
+
+/* 착취자 표 -- 색이 곧 판정이다.  **50 % 가 기준선**이고 그 위면 Main 에
+   구멍이 있다는 뜻이라 빨갛게 둔다 (`app.js drawExploiters` 의 `cls`). */
+#exp-table td.dim { color: var(--dim); }
+#exp-table td.ok { color: var(--good); }
+#exp-table td.warn { color: var(--warn); }
+#exp-table td.bad { color: var(--bad); }
+#exp-table td.k { color: var(--fg); font-weight: 600; }
+
+/* 졸업·은퇴한 상대 -- 지금 풀에 없다.  머리말 한 줄로 가르고 아래는 흐리게. */
+#record tr.sep td {
+  color: var(--dim);
+  font-size: 11px;
+  padding-top: 14px;
+  border-top: 1px solid #2a3240;
+  text-align: left;
+}
+#record tr.out td { opacity: .55; }
+#record tr.fixedfoe td:first-child { color: #fbbf24; }   /* 고정 상대(스크립트 봇) */
+/* 현역 / 은퇴 / 보관.  좌석이 없는 줄이 **왜** 없는지를 이 칸이 말한다.
+   은퇴는 흐리게 죽이지 않는다 -- 사라진 것이 아니라 자리만 뺀 것이므로. */
+#record td.status { color: var(--dim); white-space: nowrap; min-width: 4.5em; }
+#record tr.retired td { opacity: 1; }
+#record tr.retired td.status { color: #f59e0b; }
+
+/* ---- 좌석 없는 상대 목록의 페이지 번호 (표 맨 아래) --------------------
+   실행이 길어지면 은퇴·보관이 끝없이 쌓여 화면이 늘어난다.  **총계를 왼쪽에
+   먼저** 두고 번호는 그 뒤다 -- 페이지를 나누면 "이게 전부인가" 가 화면에서
+   사라지므로 분모가 번호보다 먼저 읽혀야 한다.  색·폰트는 이미 있는 것만 쓴다. */
+#record tr.pagerrow td { border-bottom: none; padding-top: 10px; }
+#record .pager {
+  display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
+  padding-top: 8px; border-top: 1px solid #2a3240;
+}
+#record .pager .lbl {
+  color: var(--dim); font-size: 11px; margin-right: 8px;
+  font-variant-numeric: tabular-nums;
+}
+#record .pager .lbl b { color: var(--fg); font-weight: 600; }
+#record .pager .gap { color: var(--dim); padding: 0 2px; }
+#record .pager button {
+  font-size: 11px; padding: 2px 8px; min-width: 28px;
+  font-variant-numeric: tabular-nums;
+}
+#record .pager button:disabled { opacity: .35; cursor: default; border-color: var(--line); }
+#record .pager button:disabled:hover { border-color: var(--line); }
+
+/* HUD 는 flex-wrap 이라 한 칸의 글자 길이가 바뀌면 줄 전체가 다시 흐른다.
+   숫자 칸마다 최소 너비를 주고 등폭 숫자를 써서 그 자리에 붙들어 둔다. */
+.hud .v { display: inline-block; text-align: right; font-variant-numeric: tabular-nums; }
+.hud .act { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+            white-space: pre; letter-spacing: 0; }
+#h-t { min-width: 11ch; }
+#h-r { min-width: 7ch; }
+#h-cl { min-width: 8ch; }
+#h-ata { min-width: 6ch; }
+#h-own, #h-opp { min-width: 15ch; }
+#h-a0, #h-a1 { min-width: 19ch; }
+#h-c0, #h-c1 { min-width: 24ch; }
+.bars .v { display: inline-block; min-width: 5ch; text-align: right;
+           font-variant-numeric: tabular-nums; }
+
+/* ---- 고장 무늬 경고 줄 -------------------------------------------------
+   라벨(영어)이 굵고 그 뒤에 근거(한국어)가 붙는다.  "붕괴 의심" 만 띄우면
+   다음 사람이 판단을 못 하므로 **어떤 값이 어떤 문턱을 넘었는지**를 같이 낸다. */
+.health { display: flex; flex-direction: column; gap: 6px; margin: -4px 0 14px; }
+.health:empty { display: none; }
+.health .chk {
+  font-size: 12px; line-height: 1.45; padding: 6px 10px; border-radius: 6px;
+  border: 1px solid var(--line); background: var(--panel);
+}
+.health .chk b {
+  display: inline-block; margin-right: 8px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: .03em; font-size: 11px;
+}
+.health .chk.bad { border-color: #5c2b2b; background: #231618; }
+.health .chk.bad b { color: var(--bad); }
+.health .chk.warn { border-color: #5c4a20; background: #221e14; }
+.health .chk.warn b { color: var(--warn); }
+.health .chk.ok { border-color: #2c5a3e; background: #15251c; color: var(--dim); }
+.health .chk.ok b { color: var(--good); }
+/* 🔴 **잴 수 없어서 안 본 검사.**  초록(이상 없음)도 빨강(고장)도 아니다 --
+   있는 색만 쓰고 회색으로 둔다.  새 색을 들이지 않는다. */
+.health .chk.none { border-color: var(--line); background: var(--panel2); color: var(--dim); }
+.health .chk.none b { color: var(--dim); }
+
+/* ---- 곡선 묶음 머리말.  묶음 순서가 곧 보는 순서다 -------------------- */
+.grid > h2.cgroup {
+  grid-column: 1 / -1; margin: 10px 0 0; font-size: 12px; font-weight: 600;
+  color: var(--dim); letter-spacing: .02em;
+  border-bottom: 1px solid var(--line); padding-bottom: 4px;
+}
+.grid > h2.cgroup:first-child { margin-top: 0; }
+/* 통째로 빈 묶음은 접는다 (`app.js collapseGroups`) -- 빈 칸이 자리만 먹으면
+   정작 봐야 할 묶음이 화면 아래로 밀린다.  제목 줄은 남긴다: 칸이 통째로
+   사라지면 "뷰어가 고장났나" 로 읽힌다. */
+.chart.collapsed { display: none; }
+.grid > h2.cgroup.empty { opacity: .55; border-bottom-style: dashed; }
+/* 잘린 표본으로 그린 칸은 테두리로 구분한다 -- 제목의 ⚠ 만으로는 스쳐 지나간다 */
+.chart.sample { border-color: #4a3a1c; }
+.chart.sample h3 { color: var(--warn); }
+
+/* ---- 표: 모집단 칸과 표본 칸을 눈으로 갈라 놓는다 --------------------- */
+.src-note {
+  font-size: 11px; line-height: 1.55; color: var(--dim);
+  margin-bottom: 8px; padding: 6px 10px; border-radius: 6px;
+  border: 1px solid var(--line); background: var(--panel);
+}
+.src-note code { font-size: 10px; background: var(--panel2); padding: 0 4px; border-radius: 3px; }
+.src-note b.ok { color: var(--good); }
+.src-note b.bad { color: var(--warn); }
+th.pop, td.pop { background: #151d19; }
+th.pop { color: var(--good); }
+th.smp, td.smp { opacity: .75; }
+th.smp { color: var(--warn); }
+td.pop { color: var(--fg); }
+
+/* 시점 커서.  최신이 아닐 때만 "now" 버튼이 나온다 */
+#cursor { width: 320px; max-width: 46vw; }
+#cursor-label { min-width: 170px; }
+
+/* 검증 표 (eval.txt) */
+.eval-wrap { overflow-x: auto; }
+#eval-table td, #eval-table th { padding: 4px 8px; font-size: 12px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#sp-table td, #sp-table th { padding: 4px 8px; font-size: 12px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#eval-table td:first-child, #eval-table th:first-child { text-align: left; }
+#sp-table td:first-child, #sp-table th:first-child { text-align: left; }
+#eval-table .pos { color: #3fb950; } #eval-table .neg { color: #f85149; } #eval-table .zero { color: var(--dim); }
+#sp-table .pos { color: #3fb950; } #sp-table .neg { color: #f85149; } #sp-table .zero { color: var(--dim); }
+#eval-table tr.best td { background: rgba(63,185,80,.12); font-weight: 600; }
+#sp-table tr.best td { background: rgba(63,185,80,.12); font-weight: 600; }
+#eval-table .noq { color: var(--dim); }
+#sp-table .noq { color: var(--dim); }
+#eval-table td.wld .sep { color: var(--dim); padding: 0 2px; }
+#sp-table td.wld .sep { color: var(--dim); padding: 0 2px; }
+#eval-table td.wld span { display: inline-block; min-width: 2ch; text-align: right; }
+#sp-table td.wld span { display: inline-block; min-width: 2ch; text-align: right; }
+#sp-table { width: auto; }  /* 재검증: 열이 적어 늘어나지 않게 */
+.eval-wrap { scrollbar-color: var(--line) var(--panel); scrollbar-width: thin; }
+.eval-wrap::-webkit-scrollbar { height: 8px; }
+.eval-wrap::-webkit-scrollbar-track { background: var(--panel); }
+.eval-wrap::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }
+.eval-pager { display: inline-flex; gap: 8px; align-items: center; margin-left: auto; }
+.eval-pager button { background: var(--panel2); color: var(--fg); border: 1px solid var(--line); border-radius: 5px; padding: 2px 8px; font-size: 12px; cursor: pointer; }
+.eval-pager button:disabled { opacity: .4; cursor: default; }
+
+/* ---- 휴대폰 (좁은 화면) 재생 -- 2026-11-21 ---------------------------------
+   HUD 가 장면 위에 떠 있으면 좁은 화면에서는 여러 줄로 흘러 전투기를 가린다.
+   좁은 화면에서만 HUD 를 장면 **아래**로 내리고, 글자 · 칸 너비를 줄인다.  넓은 화면은 그대로. */
+@media (max-width: 760px) {
+  #scene { height: 58vh; }
+  .hud {
+    position: static;
+    border: 0; border-top: 1px solid var(--line); border-radius: 0;
+    background: var(--panel);
+    gap: 4px 12px; padding: 6px 8px;
+    font-size: 11px;
+  }
+  .hud b { font-size: 10px; }
+  .hud .hg.wide { min-width: 0; }
+  .hud .lamps { gap: 8px; }
+  #h-t { min-width: 9ch; }
+  #h-own, #h-opp { min-width: 0; }
+  #h-a0, #h-a1, #h-c0, #h-c1 { min-width: 0; white-space: normal; }
+  .bars { gap: 6px; padding: 6px 8px; }
+  .bars .bg { flex: 1 1 100%; min-width: 0; }          /* 막대 셋을 한 줄에 하나씩 -- 겹치지 않게 */
+  .bars .bg b { min-width: 7em; }
+  .model .pv { flex: 1 1 auto; min-width: 0; white-space: normal; font-size: 11px; }
+  .replay-bar { gap: 8px; }
+  .replay-bar .grow { min-width: 160px; }
+}
+
+/* 특별 검증 (룰베이스 BT) 칸 */
+#sp-panel h2 { color: #e3b341; }
+
+/* 학습 기술 패널 (2026-11-26) */
+.skill-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.skill { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; min-width: 0; }
+.skill h3 { font-size: 13px; margin: 0 0 4px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.skill h3 .tag { font-size: 11px; font-weight: 500; padding: 1px 7px; border-radius: 10px; background: var(--panel2); color: var(--dim); }
+.skill h3 .tag.on { background: rgba(63,185,80,.18); color: #3fb950; }
+.skill h3 .tag.off { background: var(--panel2); color: var(--dim); }
+.skill .sub { color: var(--dim); font-size: 11px; margin-bottom: 8px; }
+.skill .big { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.skill .big small { font-size: 12px; color: var(--dim); font-weight: 400; }
+.sk-rows { display: flex; flex-direction: column; gap: 3px; max-height: 340px; overflow-y: auto; }
+.sk-row { display: grid; grid-template-columns: minmax(0, 1fr) 120px 44px; gap: 8px; align-items: center; font-size: 11.5px; }
+.sk-row .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sk-row .pct { text-align: right; font-variant-numeric: tabular-nums; }
+.sk-bar { position: relative; height: 8px; background: var(--panel2); border-radius: 4px; overflow: hidden; }
+.sk-bar > i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: #58a6ff; }
+.sk-bar > i.hot { background: #3fb950; }
+.sk-bar > b { position: absolute; top: -2px; bottom: -2px; width: 2px; background: #e3b341; }
+.sk-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.sk-spark { display: block; color: #58a6ff; margin: 6px 0 2px; }
+.sk-row .nm small.dim { color: var(--dim); font-size: 10.5px; margin-left: 4px; white-space: nowrap; }
+.sk-chips span { font-size: 11px; padding: 1px 7px; border-radius: 10px; background: rgba(63,185,80,.15); color: #3fb950; }
+.sk-dots { display: inline-flex; gap: 2px; vertical-align: middle; }
+.sk-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--panel2); display: inline-block; }
+.sk-dots i.on { background: #3fb950; }
+.sk-log { margin-top: 8px; font-size: 10.5px; color: var(--dim); font-family: ui-monospace, monospace; white-space: pre-wrap; max-height: 90px; overflow-y: auto; }
+@media (max-width: 520px) { .sk-row { grid-template-columns: minmax(0, 1fr) 80px 40px; } }
+.sk-done { font-size: 11.5px; padding: 4px 6px; border-radius: 6px; background: rgba(63,185,80,.08); }
+.sk-done b { color: #3fb950; font-weight: 600; margin-right: 6px; }
+.sk-done span { color: var(--dim); }
+
+
+/* 11-29 사용자: "칸이 왔다 갔다 하지 않게 -- 행동 칸 줄이 막 바뀔 때가 있어".  값마다 폭을 고정해 글자 수가 바뀌어도
+   항목 폭이 그대로 -- 줄바꿈 자리가 안 움직인다.  고정폭 글꼴 + 줄바꿈 금지 + 칸마다 최소 폭 (ch). */
+.hud .v { display: inline-block; white-space: pre; font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 12px; }
+.hud #h-t   { min-width: 14ch; }
+.hud #h-r   { min-width: 8ch; }
+.hud #h-cl  { min-width: 9ch; }
+.hud #h-ata { min-width: 7ch; }
+.hud #h-own, .hud #h-opp { min-width: 25ch; }
+.hud #h-tr  { min-width: 25ch; }
+.hud #h-a0, .hud #h-a1 { min-width: 22ch; }
+.hud #h-c0, .hud #h-c1 { min-width: 27ch; }
+.hud .lamps { min-width: 17ch; }
+/* 12-01 앉은 상대 전부 전적 표 (학습 기술 카드 안) */
+.skill table.tbl { font-size: 12px; }
+.skill table.tbl th, .skill table.tbl td { padding: 3px 6px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+.skill table.tbl td.num, .skill table.tbl th:nth-child(n+3):nth-child(-n+8) { text-align: right; font-variant-numeric: tabular-nums; }
+.skill table.tbl thead th { position: sticky; top: 0; background: var(--panel); }
+
+/* ---------- 실험 탭 (12-01) ---------- */
+/* 큰 화면: 왼쪽 = 지도 · 단추 (넓게), 오른쪽 = 설정 · 기록.  폰 (900 px 아래): 지도가 화면을 채우고 설정 · 기록은 아래에서 올라오는 창 */
+.sim { display: flex; gap: 12px; align-items: stretch; }
+.sim-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.sim-side { width: 360px; flex: none; display: flex; flex-direction: column; gap: 8px; }
+.m-only { display: none !important; }
+.sim-pick { display: flex; gap: 8px; }
+.sim-pk { flex: 1; min-width: 0; display: flex; align-items: stretch; border: 2px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); }
+.sim-pk.red.on { border-color: #f87171; box-shadow: 0 0 0 1px #f87171 inset; }
+.sim-pk.blue.on { border-color: #60a5fa; box-shadow: 0 0 0 1px #60a5fa inset; }
+.sim-put-btn { flex: none; border: 0; border-radius: 0; padding: 8px 12px; font-weight: 700; color: #0b0e12; }
+.sim-pk.red .sim-put-btn { background: #f87171; }
+.sim-pk.blue .sim-put-btn { background: #60a5fa; }
+.sim-pk:not(.on) .sim-put-btn { opacity: .55; }
+.sim-m { flex: 1; min-width: 0; background: var(--panel); color: var(--fg); border: 0; padding: 6px; font-size: 13px; }
+.sim-fav { flex: none; border: 0; border-left: 1px solid var(--line); border-radius: 0; padding: 0 10px; font-size: 16px; background: var(--panel); color: var(--dim); }
+.sim-fav.is-fav { color: #fbbf24; }
+.sim-spawns { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.sim-spawns button { padding: 5px 10px; }
+.sim-spawns button.on { font-weight: 700; }
+.sim-map { width: 100%; height: calc(100vh - 336px); min-height: 360px; border: 1px solid var(--line); border-radius: 6px; touch-action: none; cursor: crosshair; display: block; }
+.sim-alt { width: 100%; height: 110px; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; touch-action: none; display: block; }
+.sim-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.sim-bar button, .sim-bar select { padding: 6px 12px; }
+.sim-bar select { background: var(--panel2); color: var(--fg); border: 1px solid var(--line); border-radius: 4px; }
+button.primary { background: #1e3a5f; border-color: #2b5a8f; font-weight: 700; }
+.sim-tline { display: flex; align-items: center; gap: 8px; }
+.sim-tline input { flex: 1; }
+.sim-status { min-height: 18px; font-size: 12px; color: var(--accent); }
+.sim-status.bad { color: var(--bad); }
+.sim-team { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.sim-team.red { border-left: 3px solid #f87171; }
+.sim-team.blue { border-left: 3px solid #60a5fa; }
+.sim-h { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.sim-cur { color: var(--dim); font-size: 12px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sim-setup { display: flex; flex-direction: column; gap: 8px; }
+.sim-records { display: flex; flex-direction: column; gap: 6px; flex: 1; min-height: 0; }
+.sim-report { display: flex; flex-direction: column; gap: 4px; }
+.sim-gridcfg { border-top: 1px dashed var(--line); padding-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.sim-grid { display: flex; flex-direction: column; gap: 4px; }
+.sim-grid[hidden] { display: none; }
+.sim-grid-charts { display: flex; flex-wrap: wrap; gap: 8px; }
+.sim-grid-one { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.sim-grid-one canvas { cursor: pointer; background: #0b0e12; border: 1px solid var(--line); border-radius: 8px; }
+.sim-grid-charts canvas, .sim-grid-pos canvas { cursor: pointer; border: 1px solid var(--line); border-radius: 6px; background: #0b0e12; }
+.sim-grid-charts { flex-direction: column; }
+.sim-grid-pos { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.sim-item .res.grid { color: var(--warn); }
+.sim-rep-sum { font-size: 12px; color: var(--dim); line-height: 1.6; }
+.sim-rep { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 6px; max-height: 34vh; overflow-y: auto; }
+.sim-rep-item { display: grid; grid-template-columns: 16px 1fr auto; gap: 1px 6px; padding: 6px 8px; border-bottom: 1px solid var(--line); cursor: pointer; font-size: 12px; }
+.sim-rep-item:hover { background: var(--panel2); }
+.sim-rep-item .sev { grid-row: span 2; align-self: start; font-weight: 700; }
+.sim-rep-item.high .sev { color: var(--bad); } .sim-rep-item.mid .sev { color: var(--warn); } .sim-rep-item.low .sev { color: var(--dim); }
+.sim-rep-item .ttl { font-weight: 600; }
+.sim-rep-item .en { color: var(--dim); font-weight: 400; font-size: 11px; }
+.sim-rep-item .tm { color: var(--accent); white-space: nowrap; }
+.sim-rep-item .dt { grid-column: 2 / 4; color: var(--dim); }
+.sim-item .warn { color: var(--bad); font-weight: 700; }
+.sim-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.sim-row label { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--dim); }
+.sim-row label.grow { flex: 1; }
+.sim-row label.grow input, .sim-row label.grow select { flex: 1; }
+.sim-row input[type=number] { width: 72px; background: var(--panel2); color: var(--fg); border: 1px solid var(--line); border-radius: 4px; padding: 2px 4px; }
+.sim-row input[type=text], .sim-q, .sim-row select { background: var(--panel2); color: var(--fg); border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; }
+.sim-list { flex: 1; min-height: 160px; max-height: 46vh; overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; }
+.sim-item { display: grid; grid-template-columns: 30px 1fr; gap: 0 6px; padding: 6px 8px; border-bottom: 1px solid var(--line); cursor: pointer; font-size: 12px; }
+.sim-item:hover { background: var(--panel2); }
+.sim-item.on { background: #1b2a3d; }
+.sim-item .res { grid-row: span 3; align-self: center; text-align: center; font-weight: 700; border-radius: 4px; padding: 2px 0; background: var(--panel2); }
+.sim-item .res.win { color: #f87171; } .sim-item .res.loss { color: #60a5fa; } .sim-item .res.draw { color: var(--dim); }
+.sim-item .nm { font-weight: 600; }
+.sim-item .no { color: var(--warn); margin-right: 4px; }
+.sim-item .who, .sim-item .when { color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (max-width: 900px) {
+  /* 실험 탭에서는 머리줄을 탭 단추만 남긴다 */
+  body.tab-sim header > :not(.brand):not(.tabs) { display: none !important; }
+  body.tab-sim header { padding: 6px 10px; }
+  #panel-sim { padding: 6px; }
+  .m-only { display: inline-flex !important; }
+  .sim { display: block; }
+  .sim-main { gap: 6px; }
+  .sim-pk { border-radius: 10px; }
+  .sim-put-btn { padding: 12px 14px; font-size: 16px; }
+  .sim-m { font-size: 15px; }
+  /* 지도가 남는 높이를 채운다 (위 고르기 · 아래 단추 · 고도 · 시간 줄을 뺀 만큼) */
+  .sim-map { height: calc(100dvh - 292px); min-height: 280px; }
+  .sim-alt { height: 64px; }
+  .sim-bar { gap: 6px; flex-wrap: nowrap; }
+  .sim-bar button, .sim-bar select { padding: 12px 8px; font-size: 15px; flex: 1; min-width: 0; }
+  .sim-bar #sim-start { flex: 1.6; }
+  .sim-tline input { height: 28px; }
+  .sim-status { font-size: 13px; }
+  /* 설정 · 기록 = 아래에서 올라오는 창 */
+  .sim-side { position: fixed; left: 0; right: 0; bottom: 0; width: auto; max-height: 82dvh; overflow-y: auto;
+              background: var(--panel); border-top: 1px solid var(--line); border-radius: 14px 14px 0 0; padding: 10px 12px 18px;
+              transform: translateY(105%); transition: transform .18s ease-out; z-index: 60; box-shadow: 0 -8px 24px rgba(0,0,0,.5); }
+  .sim-side.open { transform: none; }
+  .sim-side[data-show=setup] .sim-records, .sim-side[data-show=setup] .sim-report, .sim-side[data-show=setup] .sim-grid { display: none; }
+  .sim-side[data-show=records] .sim-setup { display: none; }
+  .sim-rep { max-height: none; }
+  .sim-rep-item { font-size: 14px; padding: 10px 8px; }
+  .sim-status { cursor: pointer; }
+  .sim-sheet-h { display: flex !important; justify-content: space-between; align-items: center; position: sticky; top: -10px;
+                 background: var(--panel); padding: 4px 0 8px; z-index: 1; }
+  .sim-sheet-h button { padding: 8px 16px; font-size: 15px; }
+  .sim-list { max-height: none; }
+  .sim-item { padding: 10px 8px; font-size: 14px; }
+  .sim-row input[type=number] { width: 84px; font-size: 15px; padding: 6px; }
+  .sim-row input[type=text], .sim-q, .sim-row select { font-size: 15px; padding: 7px; }
+  .sim-row label { font-size: 14px; }
+}
+
+/* 12-02 출발별 승률 (검증 회차 x 대회 다섯 출발 + 바둑판) -- 검증 표와 같은 칸 */
+#spawn-table td, #spawn-table th { padding: 4px 8px; font-size: 12px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#spawn-table td:first-child, #spawn-table th:first-child { text-align: left; }
+#spawn-table .pos { color: #3fb950; } #spawn-table .neg { color: #f85149; } #spawn-table .zero { color: var(--dim); }
+#spawn-table td.wld .sep { color: var(--dim); padding: 0 2px; }
+#spawn-table td.wld span { display: inline-block; min-width: 2ch; text-align: right; }
+#spawn-table th.grp { text-align: center; border-left: 1px solid var(--line); }
+#spawn-table td.l { border-left: 1px solid var(--line); }
+
+/* 토너먼트 탭 (12-02) */
+.tn-h { font-size: 13px; font-weight: 600; margin: 18px 0 8px; display: flex; align-items: baseline; gap: 10px; }
+.tn-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+.tn-box h4 { margin: 0 0 4px; font-size: 12px; color: var(--fg); }
+.tn-box table td, .tn-box table th, .tn-wide table td, .tn-wide table th { padding: 3px 6px; font-size: 11.5px; }
+.tn-box td:first-child { max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tn-wide { overflow-x: auto; }
+.tn-wide td:nth-child(2) { white-space: nowrap; }
+td.tn-sp { text-align: center; color: var(--fg); }
+.tn-bar { display: block; width: 120px; height: 5px; background: var(--line); border-radius: 3px; margin-top: 4px; overflow: hidden; }
+.tn-bar u { display: block; height: 100%; background: var(--accent); }
+.tn-find { margin-left: auto; background: var(--panel2); color: var(--fg); border: 1px solid var(--line); border-radius: 5px; padding: 4px 8px; width: 220px; }
+.tn-log div { color: var(--bad); }
+.tn-srv { color: var(--dim); display: block; margin-bottom: 4px; }
+td.tn-g { text-align: center; white-space: nowrap; }
+td.tn-W { color: var(--good); } td.tn-L { color: var(--bad); } td.tn-D { color: var(--dim); }
+
+/* 보상 설정 패널 (12-03) */
+.rw-table { border-collapse: collapse; width: 100%; margin: 6px 0 8px; font-size: 13px; }
+.rw-table th, .rw-table td { padding: 4px 10px; border-bottom: 1px solid rgba(127, 127, 127, 0.2); text-align: left; }
+.rw-table td.rw-v { font-weight: 700; white-space: nowrap; }
+#reward-body .mono { font-family: ui-monospace, Consolas, monospace; font-size: 12px; word-break: break-all; opacity: 0.8; }
+#reward-body .tag { margin-right: 4px; }
+
+/* 관측 설정 패널 (12-03) */
+.obs-table td:last-child { line-height: 1.9; }
+.obs-chip { display: inline-block; padding: 0 6px; border-radius: 4px; background: rgba(127, 127, 127, 0.15); font-size: 12px; font-family: ui-monospace, Consolas, monospace; }
+.obs-chip.drop { text-decoration: line-through; opacity: 0.55; background: rgba(220, 80, 80, 0.2); }
+.obs-chip.priv { background: rgba(120, 120, 220, 0.18); }
+#obs-body .warn { color: #e07070; }
+
+/* 검증 표 재는 방식 (12-03) */
+#eval-table tr.cfgchg td { border-top: 2px solid #e0a040; }
+#eval-table .cfgtag { font-size: 11px; opacity: 0.65; margin-left: 4px; }

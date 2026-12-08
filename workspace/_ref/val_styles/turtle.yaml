@@ -1,0 +1,5 @@
+# 검증 상대 -- 버티기형: 교전을 피하고 무승부를 노린다
+win_loss: 0.3
+damage_taken: 10.0
+safe: 1.0e-3
+run_any: 3.0e-4

@@ -1,0 +1,5 @@
+# 검증 상대 -- 히트앤런: 한 대 앞서면 거리를 벌린다 (시간초과 체력 판정승)
+win_loss: 1.0
+damage_dealt: 5.0
+damage_taken: 3.0
+run_ahead: 5.0e-4
